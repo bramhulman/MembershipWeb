@@ -41,7 +41,8 @@ const TAB_TITLES = {
     'users': 'Branch Users & Access Control',
     'audit': 'Portal Activity Audit Log',
     'errors': 'System Error Logs',
-    'member-home': 'My Membership Profile'
+    'member-home': 'My Membership Profile',
+    'manual': 'User Guide & Manual'
 };
 
 $(document).ajaxStart(() => $('#global-loader').removeClass('d-none').addClass('d-inline-flex'));
