@@ -1118,6 +1118,7 @@ function loadErrorLogs() {
 }
 
 function applyPortalTheme(isComfort) {
+    document.documentElement.setAttribute('data-bs-theme', isComfort ? 'dark' : 'light');
     $('body').toggleClass('theme-comfort', isComfort);
     $('#theme-toggle-btn').html(isComfort ? '<i class="fa-solid fa-sun text-warning"></i>' : '<i class="fa-solid fa-moon"></i>');
 }

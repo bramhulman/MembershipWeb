@@ -80,20 +80,29 @@
     .text-sky-300 { color: #7dd3fc; }
 
     /* P2-3: Eye-Comfort Soft-Slate Theme */
-    body.theme-comfort, body.theme-comfort .bg-slate-100 { background-color: #0f172a !important; color: #e2e8f0 !important; }
+    body.theme-comfort, body.theme-comfort .bg-slate-100 { background-color: #111827 !important; color: #f1f5f9 !important; }
     body.theme-comfort header, body.theme-comfort .card, body.theme-comfort .dash-panel, body.theme-comfort .modal-content {
-      background-color: #1e293b !important; color: #e2e8f0 !important; border-color: #334155 !important;
+      background-color: #1e293b !important; color: #f1f5f9 !important; border-color: #334155 !important;
     }
     body.theme-comfort .card-header, body.theme-comfort .card-footer, body.theme-comfort .bg-white, body.theme-comfort .bg-light, body.theme-comfort .bg-slate-50 {
-      background-color: #1e293b !important; color: #e2e8f0 !important; border-color: #334155 !important;
+      background-color: #1e293b !important; color: #f1f5f9 !important; border-color: #334155 !important;
     }
-    body.theme-comfort .table { color: #e2e8f0 !important; --bs-table-bg: #1e293b; --bs-table-hover-bg: #263348; --bs-table-border-color: #334155; }
-    body.theme-comfort .table-light, body.theme-comfort .table-responsive thead th { background-color: #0f172a !important; color: #cbd5e1 !important; border-color: #334155 !important; }
+    body.theme-comfort .table {
+      --bs-table-color: #f1f5f9; --bs-table-bg: #1e293b; --bs-table-hover-color: #ffffff;
+      --bs-table-hover-bg: #293548; --bs-table-border-color: #334155; color: #f1f5f9 !important;
+    }
+    body.theme-comfort .table td, body.theme-comfort .table th { color: #f1f5f9 !important; border-color: #334155 !important; }
+    body.theme-comfort .table-light, body.theme-comfort .table-responsive thead th { background-color: #0f172a !important; color: #e2e8f0 !important; border-color: #334155 !important; }
+    body.theme-comfort .list-group-item { background-color: #1e293b !important; color: #f1f5f9 !important; border-color: #334155 !important; }
+    body.theme-comfort .list-group-item.active { background-color: #2563eb !important; color: #ffffff !important; border-color: #2563eb !important; }
+    body.theme-comfort .list-group-item-action:hover { background-color: #293548 !important; }
     body.theme-comfort .form-control, body.theme-comfort .form-select { background-color: #0f172a !important; color: #f8fafc !important; border-color: #475569 !important; }
-    body.theme-comfort .text-muted, body.theme-comfort .text-slate-800, body.theme-comfort .text-slate-900 { color: #94a3b8 !important; }
-    body.theme-comfort h1, body.theme-comfort h2, body.theme-comfort h3, body.theme-comfort .h4, body.theme-comfort .h5, body.theme-comfort .h6 { color: #f1f5f9 !important; }
+    body.theme-comfort .text-muted { color: #cbd5e1 !important; }
+    body.theme-comfort .text-slate-800, body.theme-comfort .text-slate-900 { color: #f1f5f9 !important; }
+    body.theme-comfort h1, body.theme-comfort h2, body.theme-comfort h3, body.theme-comfort .h4, body.theme-comfort .h5, body.theme-comfort .h6 { color: #f8fafc !important; }
     body.theme-comfort .kpi-card { color: #0f172a !important; }
-    body.theme-comfort .kpi-card .h4, body.theme-comfort .kpi-card .text-muted { color: #1e293b !important; }
+    body.theme-comfort .kpi-card .h4, body.theme-comfort .kpi-card .text-muted, body.theme-comfort .kpi-card .small { color: #1e293b !important; }
+    body.theme-comfort .table-warning td { background-color: rgba(245, 158, 11, 0.18) !important; color: #fef3c7 !important; }
 
     @media print {
       .no-print { display: none !important; }
