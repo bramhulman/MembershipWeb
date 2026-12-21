@@ -14,6 +14,88 @@ class PortalSchemaManager
             self::syncSchema();
             return true;
         });
+
+        // Fallback auto-prune once every 24h even if cron/scheduler is not configured
+        Cache::remember('portal_auto_prune_v1', 86400, function () {
+            self::pruneHistory();
+            return true;
+        });
+    }
+
+    public static function pruneHistory(
+        int $errorDays = 30,
+        int $auditDays = 90,
+        int $logDays = 14,
+        int $maxErrorRows = 5000,
+        int $maxAuditRows = 20000
+    ): array {
+        $errorDeleted = 0;
+        $auditDeleted = 0;
+        $filesDeleted = 0;
+
+        try {
+            if (Schema::hasTable('cld_portal_error_log')) {
+                $errorDeleted += DB::table('cld_portal_error_log')
+                    ->where('created_at', '<', now()->subDays($errorDays))
+                    ->delete();
+
+                $errCount = DB::table('cld_portal_error_log')->count();
+                if ($errCount > $maxErrorRows) {
+                    $cutoffId = DB::table('cld_portal_error_log')->orderByDesc('id')->offset($maxErrorRows)->value('id');
+                    if ($cutoffId) {
+                        $errorDeleted += DB::table('cld_portal_error_log')->where('id', '<=', $cutoffId)->delete();
+                    }
+                }
+            }
+
+            if (Schema::hasTable('cld_portal_audit')) {
+                $auditDeleted += DB::table('cld_portal_audit')
+                    ->where('created_at', '<', now()->subDays($auditDays))
+                    ->delete();
+
+                $auditCount = DB::table('cld_portal_audit')->count();
+                if ($auditCount > $maxAuditRows) {
+                    $cutoffId = DB::table('cld_portal_audit')->orderByDesc('id')->offset($maxAuditRows)->value('id');
+                    if ($cutoffId) {
+                        $auditDeleted += DB::table('cld_portal_audit')->where('id', '<=', $cutoffId)->delete();
+                    }
+                }
+            }
+        } catch (\Throwable) {
+            // Keep pruning non-blocking
+        }
+
+        // Clean rotated/oversized Laravel log files (> logDays or > 20MB)
+        $logCutoff = time() - ($logDays * 86400);
+        foreach (glob(storage_path('logs/*.log')) ?: [] as $file) {
+            $mtime = @filemtime($file) ?: time();
+            $size  = @filesize($file) ?: 0;
+            if (basename($file) !== 'laravel.log' && $mtime < $logCutoff) {
+                if (@unlink($file)) $filesDeleted++;
+            } elseif (basename($file) === 'laravel.log' && $size > 20 * 1024 * 1024) {
+                // Keep last 512KB of oversized single laravel.log
+                $tail = @file_get_contents($file, false, null, max(0, $size - 524288));
+                if ($tail !== false) {
+                    @file_put_contents($file, $tail);
+                    $filesDeleted++;
+                }
+            }
+        }
+
+        // Clean stale session files (> 7 days)
+        $sessCutoff = time() - (7 * 86400);
+        foreach (glob(storage_path('framework/sessions/*')) ?: [] as $sessFile) {
+            if (basename($sessFile) === '.gitignore') continue;
+            if ((@filemtime($sessFile) ?: time()) < $sessCutoff) {
+                if (@unlink($sessFile)) $filesDeleted++;
+            }
+        }
+
+        return [
+            'error_deleted' => $errorDeleted,
+            'audit_deleted' => $auditDeleted,
+            'files_deleted' => $filesDeleted,
+        ];
     }
 
     public static function syncSchema(): array

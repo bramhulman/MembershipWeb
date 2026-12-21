@@ -1,4 +1,7 @@
 *.log
+*.rar
+*.zip
+/public/uploads/
 .DS_Store
 .env
 .env.backup
