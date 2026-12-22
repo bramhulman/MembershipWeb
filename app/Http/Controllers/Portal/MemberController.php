@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Portal;
 
 use App\Services\ExcelExportService;
+use App\Support\BranchBranding;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 
 class MemberController extends BasePortalController
 {
@@ -283,5 +285,60 @@ class MemberController extends BasePortalController
             ->get(['SalesNo', 'TransDate', 'Total', 'PointGet', 'PointBefore', 'OlName', 'TrxType', 'RuleDetail', 'Notes']);
 
         return response()->json(['member_no' => $memberNo, 'sales' => $sales, 'points' => $points]);
+    }
+
+    public function sendJoinInvite(Request $request)
+    {
+        $user = $this->currentUser();
+        $this->ensureStaff($user);
+
+        $validated = $request->validate([
+            'email'     => 'required|email|max:120',
+            'outlet_id' => 'required|integer|min:1',
+        ]);
+
+        $outletId = (int) $validated['outlet_id'];
+        $this->assertOutletAllowed($user, $outletId);
+
+        $email = strtolower(trim((string) $validated['email']));
+        $existing = DB::table('cld_member')
+            ->where('IsDeleted', 0)
+            ->whereRaw('LOWER(Email) = ?', [$email])
+            ->first(['Number', 'Name']);
+
+        if ($existing) {
+            return response()->json([
+                'message' => "Email {$email} is already registered to {$existing->Name} ({$existing->Number}).",
+            ], 422);
+        }
+
+        $outlet = DB::table('cld_outlet')->where('ID', $outletId)->first(['ID', 'Kode', 'Nama']);
+        if (!$outlet) {
+            return response()->json(['message' => 'Selected outlet not found.'], 422);
+        }
+
+        $branding = BranchBranding::get();
+        $brandTitle = $branding['brand_title'] ?? 'Membership';
+        $joinUrl = route('join.show', [
+            'outlet' => $outlet->Kode ?: $outlet->ID,
+            'email'  => $email,
+        ]);
+
+        $body = "Hello,\n\n"
+            . "You are invited to join {$brandTitle} ({$outlet->Nama}).\n"
+            . "Please complete your quick membership registration using the link below:\n\n"
+            . "{$joinUrl}\n\n"
+            . "Thank you,\n{$brandTitle}";
+
+        Mail::raw($body, function ($msg) use ($email, $brandTitle) {
+            $msg->to($email)->subject("{$brandTitle} — Complete Your Membership Registration");
+        });
+
+        $this->recordAudit($user, 'SEND_JOIN_INVITE', 'cld_member', $email, "Sent self-registration link to {$email} for outlet {$outlet->Nama}");
+
+        return response()->json([
+            'message'  => "Registration link sent to {$email} ({$outlet->Nama}).",
+            'join_url' => $joinUrl,
+        ]);
     }
 }

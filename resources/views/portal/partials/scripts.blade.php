@@ -390,6 +390,63 @@ function loadMembers(page = 1) {
     });
 }
 
+function openInviteModal() {
+    $('#inv-email').val('');
+    const filterOutlet = Number($('#member-filter-outlet').val() || 0);
+    if (filterOutlet > 0) $('#inv-outlet').val(filterOutlet);
+    new bootstrap.Modal(document.getElementById('inviteMemberModal')).show();
+    setTimeout(() => $('#inv-email').trigger('focus'), 250);
+}
+
+$('#invite-member-form').on('submit', function (e) {
+    e.preventDefault();
+    const btn = $('#inv-submit-btn');
+    btn.prop('disabled', true).html('<i class="fa-solid fa-spinner fa-spin me-1"></i> Sending...');
+    $.post('/portal-api/members/send-invite', $(this).serialize())
+        .done(res => {
+            bootstrap.Modal.getInstance(document.getElementById('inviteMemberModal')).hide();
+            showAlert(res.message);
+        })
+        .fail(xhr => showAlert(xhr.responseJSON?.message || 'Failed to send registration link.', 'danger'))
+        .always(() => btn.prop('disabled', false).html('<i class="fa-solid fa-paper-plane me-1"></i> Send Registration Link'));
+});
+
+function openQrJoinModal() {
+    renderJoinQr();
+    new bootstrap.Modal(document.getElementById('qrJoinModal')).show();
+}
+
+function renderJoinQr() {
+    const code = $('#qr-join-outlet').val();
+    const baseJoin = @json(route('join.show'));
+    const targetUrl = code ? `${baseJoin}?outlet=${encodeURIComponent(code)}` : baseJoin;
+    $('#qr-join-url').val(targetUrl);
+
+    const box = document.getElementById('qr-join-canvas');
+    box.innerHTML = '';
+    if (typeof QRCode !== 'undefined') {
+        new QRCode(box, { text: targetUrl, width: 220, height: 220 });
+    }
+}
+
+function copyJoinQrUrl() {
+    navigator.clipboard.writeText($('#qr-join-url').val());
+    showAlert('Registration URL copied to clipboard.');
+}
+
+function downloadJoinQr() {
+    const box = document.getElementById('qr-join-canvas');
+    const canvas = box.querySelector('canvas');
+    const img = box.querySelector('img');
+    const dataUrl = canvas ? canvas.toDataURL('image/png') : (img ? img.src : '');
+    if (!dataUrl) return;
+    const a = document.createElement('a');
+    const code = $('#qr-join-outlet').val() || 'general';
+    a.href = dataUrl;
+    a.download = `qr-join-membership-${code}.png`;
+    a.click();
+}
+
 function openMemberModal(m = null) {
     $('#memberModalTitle').text(m ? `Edit Member (${m.Number})` : 'Register New Member');
     $('#m-no').val(m ? m.Number : '');

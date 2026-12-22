@@ -21,6 +21,80 @@
     </div>
 </div>
 
+{{-- Cashier Email Invite Modal --}}
+<div class="modal fade" id="inviteMemberModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold"><i class="fa-solid fa-paper-plane text-info me-2"></i>Send Member Registration Link</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="invite-member-form">
+                <div class="modal-body row g-3">
+                    <div class="col-12">
+                        <div class="alert alert-info small py-2 mb-0">
+                            Cashier only enters the customer's email. A registration link tagged with the origin outlet will be sent so the customer can complete registration on their phone.
+                        </div>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Customer Email *</label>
+                        <input type="email" name="email" id="inv-email" class="form-control" placeholder="customer@email.com" required>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Origin Outlet *</label>
+                        <select name="outlet_id" id="inv-outlet" class="form-select" required>
+                            @foreach($outlets as $o)
+                                <option value="{{ $o->ID }}">{{ $o->Nama }} ({{ $o->Kode }})</option>
+                            @endforeach
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" id="inv-submit-btn" class="btn btn-primary">
+                        <i class="fa-solid fa-paper-plane me-1"></i> Send Registration Link
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{{-- QR Self-Registration Generator Modal --}}
+<div class="modal fade" id="qrJoinModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold"><i class="fa-solid fa-qrcode text-primary me-2"></i>QR Registration Poster</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body text-center">
+                <div class="mb-3 text-start">
+                    <label class="form-label small fw-semibold">Target Outlet (Optional)</label>
+                    <select id="qr-join-outlet" class="form-select form-select-sm" onchange="renderJoinQr()">
+                        <option value="">General (All Outlets)</option>
+                        @foreach($outlets as $o)
+                            <option value="{{ $o->Kode ?: $o->ID }}">{{ $o->Nama }} ({{ $o->Kode }})</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="d-inline-block p-3 bg-white border rounded-4 shadow-sm mb-3">
+                    <div id="qr-join-canvas"></div>
+                </div>
+                <div class="input-group input-group-sm mb-2">
+                    <input type="text" id="qr-join-url" class="form-control bg-light" readonly>
+                    <button type="button" class="btn btn-outline-secondary" onclick="copyJoinQrUrl()"><i class="fa-regular fa-copy"></i> Copy</button>
+                </div>
+                <div class="small text-muted">Print &amp; place this QR at tables or cashier counters for 10-second self-registration.</div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary" onclick="downloadJoinQr()"><i class="fa-solid fa-download me-1"></i> Download PNG</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 {{-- Member Upsert Modal --}}
 <div class="modal fade" id="memberModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">

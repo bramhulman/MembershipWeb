@@ -61,7 +61,7 @@
                     <div class="card-header bg-white fw-bold"><i class="fa-solid fa-users text-info me-2"></i>3. Tiers, Members, Outlets &amp; Reports</div>
                     <div class="card-body small">
                         <ul class="mb-0 ps-3 d-flex flex-column gap-2">
-                            <li><strong>Member Tier &amp; Members</strong>: Full CRUD access with automatic phone normalization (<code>628</code> &rarr; <code>08</code>), duplicate phone/email protection, and optional Birth Date. Press <em>Enter</em> to search, click any row to edit, use <em>Clear</em> to reset, and <em>CSV / Excel</em> to export.</li>
+                            <li><strong>Member Tier &amp; Members</strong>: Full CRUD access with automatic phone normalization (<code>628</code> &rarr; <code>08</code>), duplicate phone/email protection, and optional Birth Date. Use the <strong>Paper Plane icon</strong> at the cashier to send a pre-tagged registration link to a customer's email, or the <strong>QR icon</strong> to generate a self-registration QR poster (<code>/join?outlet=...</code>).</li>
                             <li><strong>Outlets &amp; Brands</strong>: Click a Brand on the left to filter outlets; click any outlet row for full address/phone details, or export to CSV/Excel.</li>
                             <li><strong>9 Member Reports</strong>: Open <em>Member Reports</em> in the sidebar, filter by Date, Brand, Outlet, or Member No, and export to CSV, Excel (.xlsx), or Print.</li>
                         </ul>

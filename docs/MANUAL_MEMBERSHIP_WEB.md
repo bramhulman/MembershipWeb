@@ -97,7 +97,10 @@ Kartu di sebelah kanan digunakan untuk mengatur **nilai tukar poin saat redeem**
 
 Pada seluruh tabel utama (**Active & Historical Point Rules**, **Members**, dan **Branch Users**), Anda **cukup mengklik di mana saja pada baris data yang diinginkan** (tidak harus menekan tombol kecil di kolom kanan) untuk membuka jendela popup detail & update:
 1. **Tabel `Active & Historical Point Rules`**: Klik baris mana saja untuk membuka popup **Point Rule Detail** (mengubah nama rule, tier, tipe kalkulasi, nominal step/persen, base amount, min trans, atau status aktif). Tombol **Toggle** di kanan tetap berfungsi untuk aktif/nonaktif cepat.
-2. **Tabel `Members`**: Klik baris member untuk membuka popup **Edit Member** (mengubah nama, no HP, email untuk OTP/promo, tanggal lahir opsional, outlet asal, tier, alamat). Saat mendaftar/mengedit, nomor HP otomatis dinormalisasi (`628...` &rarr; `08...`) dan dicek anti-duplikat HP/Email. Di kotak pencarian *Search Member*, tekan `Enter` untuk langsung mencari.
+2. **Tabel `Members`, Undangan Email Kasir & QR Pendaftaran Mandiri (`/join`)**:
+   - **Skenario 1 (Di Kasir — Kirim Link via Email):** Klik tombol ikon **Pesawat Kertas (`Invite`)** di menu **Members**, cukup masukkan **Email pelanggan** dan pilih **Outlet asal** → sistem langsung mengirim link `/join?outlet=<KODE>&email=<EMAIL>` ke email pelanggan untuk melengkapi pendaftaran dari HP.
+   - **Skenario 2 (Scan QR Code di Meja/Kasir):** Klik tombol ikon **QR Code** di sebelah tombol `+ Add` untuk membuat & mengunduh PNG **QR Registration Poster** (mengarah ke `/join?outlet=<KODE>`) agar pelanggan dapat langsung mendaftar mandiri dari HP.
+   - Klik baris member untuk membuka popup **Edit Member** (nomor HP otomatis dinormalisasi `628...` &rarr; `08...` dan dicek anti-duplikat HP/Email). Di kotak pencarian *Search Member*, tekan `Enter` untuk langsung mencari.
 3. **Tabel `Branch Users`**: Klik baris user untuk membuka popup **Edit User** (mengubah role, outlet yang diizinkan, akses `rptf`/`rptPriv`, atau reset password).
 
 ---

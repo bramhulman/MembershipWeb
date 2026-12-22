@@ -522,6 +522,12 @@
                                     <button type="button" class="btn btn-outline-primary" onclick="exportMembersXlsx()" title="Export Excel (.xlsx)">
                                         <i class="fa-solid fa-file-excel"></i>
                                     </button>
+                                    <button type="button" class="btn btn-outline-info" onclick="openInviteModal()" title="Send Registration Link via Email">
+                                        <i class="fa-solid fa-paper-plane"></i>
+                                    </button>
+                                    <button type="button" class="btn btn-outline-secondary" onclick="openQrJoinModal()" title="QR Code Self-Registration">
+                                        <i class="fa-solid fa-qrcode"></i>
+                                    </button>
                                     <button type="button" class="btn btn-success" onclick="openMemberModal()">
                                         <i class="fa-solid fa-plus"></i> Add
                                     </button>

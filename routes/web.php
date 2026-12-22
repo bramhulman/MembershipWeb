@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\PublicJoinController;
 use App\Http\Controllers\Portal\AdminPortalController;
 use App\Http\Controllers\Portal\ExecutiveDashboardController;
 use App\Http\Controllers\Portal\MemberController;
@@ -10,6 +11,8 @@ use App\Http\Controllers\Portal\ReportController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => redirect()->route('login'));
+Route::get('/join', [PublicJoinController::class, 'show'])->name('join.show');
+Route::post('/join', [PublicJoinController::class, 'register'])->name('join.submit');
 
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->name('login.post');
@@ -40,6 +43,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/members/export', [MemberController::class, 'exportMembers']);
         Route::get('/members/export-xlsx', [MemberController::class, 'exportMembersXlsx']);
         Route::post('/members', [MemberController::class, 'upsertMember']);
+        Route::post('/members/send-invite', [MemberController::class, 'sendJoinInvite']);
         Route::delete('/members/{memberNo}', [MemberController::class, 'deleteMember']);
         Route::get('/members/{memberNo}/history', [MemberController::class, 'memberHistory']);
 
