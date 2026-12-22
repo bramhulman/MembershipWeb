@@ -112,14 +112,16 @@
             </button>
           </div>
         </div>
-        <div class="text-center mt-3">
-          <a href="{{ route('join.show') }}" class="small text-decoration-none fw-semibold">
-            Not a member yet? Register here
-          </a>
-        </div>
       </div>
 
-      <div class="text-center text-muted small mt-4 pt-3 border-top">
+      <div class="text-center mt-3 pt-2">
+        <span class="text-muted small">New customer?</span>
+        <a href="{{ route('join.show') }}" class="small text-decoration-none fw-semibold ms-1">
+          <i class="fa-solid fa-user-plus me-1"></i>Register as Member
+        </a>
+      </div>
+
+      <div class="text-center text-muted small mt-3 pt-3 border-top">
         <i class="fa-solid fa-code-branch me-1"></i>Version <strong>v{{ config('app.version') }}</strong>
         &bull; Updated {{ config('app.version_updated_at') }}
       </div>

@@ -16,7 +16,7 @@ Route::post('/join', [PublicJoinController::class, 'register'])->name('join.subm
 
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->name('login.post');
-Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+Route::match(['get', 'post'], '/logout', [AuthController::class, 'logout'])->name('logout');
 
 Route::post('/forgot-password/otp', [AuthController::class, 'requestForgotOtp'])->name('forgot.otp.request');
 Route::post('/forgot-password/reset', [AuthController::class, 'resetPasswordWithOtp'])->name('forgot.otp.reset');
