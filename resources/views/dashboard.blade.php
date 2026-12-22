@@ -89,11 +89,11 @@
                                 </div>
                                 <div class="col-6 col-md-2">
                                     <label class="form-label small fw-semibold">Date From (Top Ranking)</label>
-                                    <input type="date" id="exec-from" class="form-control form-control-sm" value="{{ now()->subDays(29)->format('Y-m-d') }}">
+                                    <input type="text" id="exec-from" class="form-control form-control-sm js-date-picker" value="{{ now()->subDays(29)->format('Y-m-d') }}">
                                 </div>
                                 <div class="col-6 col-md-2">
                                     <label class="form-label small fw-semibold">Date To</label>
-                                    <input type="date" id="exec-to" class="form-control form-control-sm" value="{{ now()->format('Y-m-d') }}">
+                                    <input type="text" id="exec-to" class="form-control form-control-sm js-date-picker" value="{{ now()->format('Y-m-d') }}">
                                 </div>
                                 <div class="col-6 col-md-2">
                                     <label class="form-label small fw-semibold">Top List Limit</label>
@@ -328,8 +328,13 @@
                     <div class="row g-3 mb-4">
                         <div class="col-12 col-xl-6">
                             <div class="card border-0 shadow-sm h-100">
-                                <div class="card-header bg-white border-bottom py-3">
+                                <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
                                     <h2 class="h6 fw-bold mb-0"><i class="fa-solid fa-bolt text-warning me-2"></i>Quick Point Rule Setup</h2>
+                                    <div class="d-flex flex-wrap gap-1">
+                                        <button type="button" class="btn btn-xs btn-outline-secondary btn-sm py-0 px-2" onclick="applyQuickEarnPreset('nominal', 10000, 1, 'AFTER_DISCOUNT', 0)">10rb = 1 Pt</button>
+                                        <button type="button" class="btn btn-xs btn-outline-secondary btn-sm py-0 px-2" onclick="applyQuickEarnPreset('percentage', 5, 0, 'SUBTOTAL', 50000)">Cashback 5%</button>
+                                        <button type="button" class="btn btn-xs btn-outline-secondary btn-sm py-0 px-2" onclick="applyQuickEarnPreset('nominal', 100000, 1, 'AFTER_DISCOUNT', 100000)">100rb = 1 Pt</button>
+                                    </div>
                                 </div>
                                 <div class="card-body">
                                     <form id="quick-setup-form">
@@ -426,18 +431,26 @@
                                                 <label class="form-label small fw-semibold">Redeem Value (Rp / Pt)</label>
                                                 <input type="number" step="0.01" name="r_point_value" id="ps-rval" class="form-control" value="1">
                                             </div>
-                                            <div class="col-md-4">
+                                            <div class="col-md-3 col-6">
                                                 <label class="form-label small fw-semibold">Min Redeem Pt</label>
-                                                <input type="number" name="min_redeem_point" id="ps-min" class="form-control" value="10">
+                                                <input type="number" name="min_redeem_point" id="ps-min" class="form-control" value="10" min="0">
                                             </div>
-                                            <div class="col-md-4">
+                                            <div class="col-md-3 col-6">
+                                                <label class="form-label small fw-semibold">Redeem Step (Pt)</label>
+                                                <input type="number" name="redeem_step" id="ps-step" class="form-control" value="1" min="1">
+                                            </div>
+                                            <div class="col-md-3 col-6">
                                                 <label class="form-label small fw-semibold">Max Redeem (%)</label>
-                                                <input type="number" name="max_redeem_percent" id="ps-max" class="form-control" value="100">
+                                                <input type="number" name="max_redeem_percent" id="ps-max" class="form-control" value="100" min="0" max="100">
                                             </div>
-                                            <div class="col-md-4">
+                                            <div class="col-md-3 col-6">
                                                 <label class="form-label small fw-semibold">Expiry (Months)</label>
-                                                <input type="number" name="default_expiry_months" id="ps-exp" class="form-control" value="12">
+                                                <input type="number" name="default_expiry_months" id="ps-exp" class="form-control" value="12" min="1">
                                             </div>
+                                        </div>
+                                        <div class="bg-slate-50 border rounded-3 p-3 mt-3">
+                                            <div class="small fw-semibold text-slate-700 mb-1"><i class="fa-solid fa-shield-halved me-1 text-primary"></i> Live Redeem Preview (Bill Rp 200,000 &bull; Balance 100 pts)</div>
+                                            <div class="small text-slate-600" id="redeem-sim-result">1 pt = Rp 1 &bull; Max usable: 100 pts</div>
                                         </div>
                                         @if($user->isManagementAll())
                                             <button type="submit" class="btn btn-outline-primary mt-3 w-100">
@@ -593,7 +606,7 @@
                     <div class="card border-0 shadow-sm mb-3">
                         <div class="card-body">
                             <div class="row g-2 align-items-end">
-                                <div class="col-12 col-md-3">
+                                <div class="col-12 col-md-4 col-xl-2">
                                     <label class="form-label small fw-semibold">Membership Report</label>
                                     <select id="rep-type" class="form-select form-select-sm" onchange="loadReport()">
                                         <option value="member_sales_summary">Member Sales Summary</option>
@@ -607,15 +620,15 @@
                                         <option value="member_point_edit">Point Adjustment History</option>
                                     </select>
                                 </div>
-                                <div class="col-6 col-md-2">
+                                <div class="col-6 col-md-4 col-xl-2">
                                     <label class="form-label small fw-semibold">From Date</label>
-                                    <input type="date" id="rep-from" class="form-control form-control-sm" value="{{ now()->subDays(30)->format('Y-m-d') }}">
+                                    <input type="text" id="rep-from" class="form-control form-control-sm js-date-picker" value="{{ now()->subDays(30)->format('Y-m-d') }}">
                                 </div>
-                                <div class="col-6 col-md-2">
+                                <div class="col-6 col-md-4 col-xl-2">
                                     <label class="form-label small fw-semibold">To Date</label>
-                                    <input type="date" id="rep-to" class="form-control form-control-sm" value="{{ now()->format('Y-m-d') }}">
+                                    <input type="text" id="rep-to" class="form-control form-control-sm js-date-picker" value="{{ now()->format('Y-m-d') }}">
                                 </div>
-                                <div class="col-6 col-md-1">
+                                <div class="col-6 col-md-3 col-xl-1">
                                     <label class="form-label small fw-semibold">Brand</label>
                                     <select id="rep-brand" class="form-select form-select-sm">
                                         <option value="0">All</option>
@@ -624,7 +637,7 @@
                                         @endforeach
                                     </select>
                                 </div>
-                                <div class="col-6 col-md-2">
+                                <div class="col-6 col-md-4 col-xl-2">
                                     <label class="form-label small fw-semibold">Outlet</label>
                                     <select id="rep-outlet" class="form-select form-select-sm">
                                         <option value="0">All Accessible</option>
@@ -633,11 +646,11 @@
                                         @endforeach
                                     </select>
                                 </div>
-                                <div class="col-6 col-md-1">
+                                <div class="col-6 col-md-2 col-xl-1">
                                     <label class="form-label small fw-semibold">Member</label>
                                     <input type="text" id="rep-member" class="form-control form-control-sm" placeholder="No">
                                 </div>
-                                <div class="col-6 col-md-1 d-flex gap-1">
+                                <div class="col-6 col-md-3 col-xl-2 d-flex flex-wrap gap-1 justify-content-md-end">
                                     <button type="button" class="btn btn-primary btn-sm flex-grow-1" onclick="loadReport()" title="Run Report">
                                         <i class="fa-solid fa-play"></i>
                                     </button>
@@ -658,12 +671,13 @@
                     <div class="row g-3 mb-3" id="rep-summary-cards"></div>
 
                     <div class="card border-0 shadow-sm">
-                        <div class="table-responsive">
+                        <div class="table-responsive d-none d-md-block">
                             <table class="table table-hover align-middle mb-0 small" id="rep-table">
                                 <thead class="table-light" id="rep-thead"></thead>
                                 <tbody id="rep-tbody"></tbody>
                             </table>
                         </div>
+                        <div class="d-md-none p-2 d-flex flex-column gap-2" id="rep-mobile-cards"></div>
                     </div>
                 </section>
 

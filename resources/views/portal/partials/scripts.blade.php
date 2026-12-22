@@ -1,5 +1,6 @@
 ﻿@push('scripts')
 <script>
+const APP_BASE = @json(rtrim(url('/'), '/'));
 const IS_MEMBER_ROLE = @json($user->isMemberRole());
 const IS_MGMT_ALL = @json($user->isManagementAll());
 const IS_MANAGEMENT = @json($user->isManagementAll() || $user->isManagementLimited());
@@ -15,6 +16,40 @@ let cachedAllOutlets = [];
 $.ajaxSetup({
     headers: { 'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content') }
 });
+
+$.ajaxPrefilter(function (options) {
+    if (typeof options.url === 'string' && options.url.startsWith('/portal-api') && APP_BASE) {
+        options.url = APP_BASE + options.url;
+    }
+});
+
+function initDatePickers() {
+    if (typeof flatpickr === 'undefined') return;
+    document.querySelectorAll('.js-date-picker').forEach(el => {
+        if (el._flatpickr) return;
+        const isSm = el.classList.contains('form-control-sm');
+        flatpickr(el, {
+            dateFormat: 'Y-m-d',
+            altInput: true,
+            altFormat: 'd M Y',
+            altInputClass: isSm ? 'form-control form-control-sm bg-white' : 'form-control bg-white',
+            allowInput: true
+        });
+    });
+}
+
+function setPickerDate(selector, ymd) {
+    const el = document.querySelector(selector);
+    if (!el) return;
+    if (el._flatpickr) {
+        if (ymd) el._flatpickr.setDate(ymd, false, 'Y-m-d');
+        else el._flatpickr.clear(false);
+    } else {
+        $(el).val(ymd || '');
+    }
+}
+
+$(initDatePickers);
 
 function showAlert(msg, type = 'success') {
     const el = $('#portal-alert');
@@ -130,9 +165,11 @@ function loadMemberLevels() {
                 $('#ps-val').val(s.PointValue ?? 1);
                 $('#ps-rval').val(s.RPointValue ?? 1);
                 $('#ps-min').val(s.MinRedeemPoint ?? 10);
+                $('#ps-step').val(s.RedeemStep ?? 1);
                 $('#ps-max').val(s.MaxRedeemPercent ?? 100);
                 $('#ps-exp').val(s.DefaultExpiryMonths ?? 12);
             }
+            updateRedeemSimulator();
         };
         $('#ps-tier').off('change').on('change', fillSettings);
         fillSettings();
@@ -196,6 +233,40 @@ $('#point-setting-form').on('submit', function (e) {
         .done(res => { showAlert(res.message); loadMemberLevels(); })
         .fail(xhr => showAlert(xhr.responseJSON?.message || 'Failed to save settings.', 'danger'));
 });
+
+function applyQuickEarnPreset(type, val1, val2, base, minTrans) {
+    $('#qs-preset').val(type).trigger('change');
+    if (type === 'nominal') {
+        $('#qs-spend-step').val(val1);
+        $('#qs-point-step').val(val2);
+    } else {
+        $('#qs-earn-percent').val(val1);
+    }
+    $('#qs-base').val(base);
+    $('#qs-min-trans').val(minTrans);
+    updateSimulator();
+}
+
+function updateRedeemSimulator() {
+    const rVal = Math.max(0, Number($('#ps-rval').val() || 0));
+    const minPt = Math.max(0, Number($('#ps-min').val() || 0));
+    const step = Math.max(1, Number($('#ps-step').val() || 1));
+    const maxPct = Math.min(100, Math.max(0, Number($('#ps-max').val() || 0)));
+    const expMo = Math.max(1, Number($('#ps-exp').val() || 12));
+    if (rVal <= 0) {
+        $('#redeem-sim-result').html('<span class="text-warning fw-semibold">Redeem disabled (Redeem Value = 0).</span>');
+        return;
+    }
+    const maxRp = 200000 * (maxPct / 100);
+    const maxPtsByBill = Math.floor(maxRp / rVal);
+    const rawUsable = Math.min(100, maxPtsByBill);
+    const usable = rawUsable >= minPt ? Math.floor(rawUsable / step) * step : 0;
+    const discountRp = usable * rVal;
+    $('#redeem-sim-result').html(
+        `1 pt = <strong>Rp ${fmtNum(rVal)}</strong> &bull; Max usable: <strong>${fmtNum(usable)} pts</strong> (Rp ${fmtNum(discountRp)}) &bull; Expiry: <strong>${expMo} mo</strong>`
+    );
+}
+$('#ps-rval, #ps-val, #ps-min, #ps-step, #ps-max, #ps-exp').on('input', updateRedeemSimulator);
 
 function toggleRule(ruleId) {
     $.ajax({ url: `/portal-api/point-rules/${ruleId}/toggle`, method: 'PATCH' })
@@ -265,13 +336,13 @@ $('#member-search-q').on('keypress', function (e) {
 function exportMembersCsv() {
     const q = encodeURIComponent($('#member-search-q').val() || '');
     const outletId = encodeURIComponent($('#member-filter-outlet').val() || 0);
-    window.location.href = `/portal-api/members/export?q=${q}&outlet_id=${outletId}`;
+    window.location.href = `${APP_BASE}/portal-api/members/export?q=${q}&outlet_id=${outletId}`;
 }
 
 function exportMembersXlsx() {
     const q = encodeURIComponent($('#member-search-q').val() || '');
     const outletId = encodeURIComponent($('#member-filter-outlet').val() || 0);
-    window.location.href = `/portal-api/members/export-xlsx?q=${q}&outlet_id=${outletId}`;
+    window.location.href = `${APP_BASE}/portal-api/members/export-xlsx?q=${q}&outlet_id=${outletId}`;
 }
 
 function loadMembers(page = 1) {
@@ -313,7 +384,7 @@ function loadMembers(page = 1) {
                 </div>
             </div>`).join('');
         $('#members-mobile-cards').html(mobileCards || '<div class="text-center text-muted py-4 small">No members found.</div>');
-        $('#members-meta').text(`Page ${res.page} â€¢ Total ${res.total} members`);
+        $('#members-meta').html(`Page ${res.page} &bull; Total ${res.total} members`);
         $('#members-prev').prop('disabled', res.page <= 1).off('click').on('click', () => loadMembers(res.page - 1));
         $('#members-next').prop('disabled', res.page * res.per_page >= res.total).off('click').on('click', () => loadMembers(res.page + 1));
     });
@@ -326,11 +397,20 @@ function openMemberModal(m = null) {
     $('#m-mobile').val(m ? m.MobileNo : '');
     $('#m-email').val(m ? m.Email : '');
     $('#m-sex').val(m?.Sex === 'F' ? 'F' : 'M');
+    const dobStr = m?.DOB ? String(m.DOB).slice(0, 10) : '';
+    setPickerDate('#m-dob', dobStr && dobStr !== '1900-01-01' ? dobStr : '');
     if (m?.OutletID) $('#m-outlet').val(m.OutletID);
     if (m?.MemberTypeID) $('#m-tier').val(m.MemberTypeID);
     $('#m-address').val(m ? m.Address : '');
     new bootstrap.Modal(document.getElementById('memberModal')).show();
 }
+
+$('#member-search-q').on('keydown', function (e) {
+    if (e.key === 'Enter') {
+        e.preventDefault();
+        loadMembers(1);
+    }
+});
 
 $('#member-form').on('submit', function (e) {
     e.preventDefault();
@@ -444,7 +524,7 @@ function exportOutletsCsv() {
 }
 
 function exportOutletsXlsx() {
-    window.location.href = `/portal-api/outlets/export-xlsx?brand_id=${selectedOutletBrandId || 0}`;
+    window.location.href = `${APP_BASE}/portal-api/outlets/export-xlsx?brand_id=${selectedOutletBrandId || 0}`;
 }
 
 // ==================== 4. REWARDS ====================
@@ -541,7 +621,64 @@ function loadReport() {
                     <div class="h5 fw-bold mb-0 mt-1">${val}</div>
                 </div></div>
             </div>`).join(''));
+        renderMobileReportCards();
     }).fail(xhr => showAlert(xhr.responseJSON?.message || 'Failed to load report.', 'danger'));
+}
+
+function toggleReportCard(headerEl) {
+    const card = $(headerEl).closest('.rep-mobile-card');
+    const body = card.find('.rep-mobile-body');
+    const icon = card.find('.rep-chevron');
+    const isOpen = !body.hasClass('d-none');
+    body.toggleClass('d-none', isOpen);
+    icon.css('transform', isOpen ? 'rotate(0deg)' : 'rotate(180deg)');
+    $(headerEl).attr('aria-expanded', String(!isOpen));
+}
+
+function renderMobileReportCards() {
+    const headers = $('#rep-thead th').map((_, th) => $(th).text().trim()).get();
+    const rows = $('#rep-tbody tr');
+    if (!rows.length || rows.first().find('td[colspan]').length) {
+        $('#rep-mobile-cards').html('<div class="text-center text-muted py-4 small">No data in range.</div>');
+        return;
+    }
+
+    const html = rows.map((_, tr) => {
+        const cells = $(tr).find('td').map((__, td) => $(td).html().trim()).get();
+        if (!cells.length) return '';
+
+        const primaryTitle = cells[1] ? `${cells[1]}` : cells[0];
+        const subTitle = cells[1] ? `${headers[0]}: ${cells[0]}` : '';
+        const highlightIdx = cells.length >= 3 ? cells.length - 1 : -1;
+        const highlightHtml = highlightIdx >= 0 ? `<span class="badge bg-primary-subtle text-primary">${cells[highlightIdx]}</span>` : '';
+
+        const details = cells.map((val, idx) => {
+            return `<div class="d-flex justify-content-between align-items-start gap-2 py-1 border-bottom border-light-subtle">
+                <span class="text-muted text-xs fw-semibold">${esc(headers[idx] || '')}</span>
+                <span class="text-end small fw-medium">${val}</span>
+            </div>`;
+        }).join('');
+
+        return `<div class="rep-mobile-card border rounded-3 bg-white shadow-xs overflow-hidden">
+            <button type="button" class="w-100 text-start btn btn-link text-decoration-none text-reset p-3 d-flex justify-content-between align-items-center gap-2" onclick="toggleReportCard(this)" aria-expanded="false">
+                <div class="min-w-0">
+                    <div class="fw-bold text-truncate">${primaryTitle}</div>
+                    ${subTitle ? `<div class="text-xs text-muted text-truncate">${subTitle}</div>` : ''}
+                </div>
+                <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                    ${highlightHtml}
+                    <span class="btn btn-sm btn-light border rounded-circle d-inline-flex align-items-center justify-content-center" style="width:28px;height:28px;">
+                        <i class="fa-solid fa-chevron-down rep-chevron" style="transition:transform .2s ease;font-size:11px;"></i>
+                    </span>
+                </div>
+            </button>
+            <div class="rep-mobile-body d-none px-3 pb-3 pt-1 bg-slate-50 border-top">
+                ${details}
+            </div>
+        </div>`;
+    }).get().join('');
+
+    $('#rep-mobile-cards').html(html);
 }
 
 function exportReportCsv() {
@@ -566,7 +703,7 @@ function exportReportXlsx() {
         outlet_id: $('#rep-outlet').val(),
         member_no: $('#rep-member').val()
     });
-    window.location.href = `/portal-api/reports/export-xlsx?${params}`;
+    window.location.href = `${APP_BASE}/portal-api/reports/export-xlsx?${params}`;
 }
 
 // ==================== 6. BRANCH USERS (management_all) ====================
@@ -895,8 +1032,8 @@ function setExecQuickRange(days) {
     const to = new Date();
     const from = new Date();
     from.setDate(to.getDate() - (days - 1));
-    $('#exec-from').val(from.toISOString().slice(0, 10));
-    $('#exec-to').val(to.toISOString().slice(0, 10));
+    setPickerDate('#exec-from', from.toISOString().slice(0, 10));
+    setPickerDate('#exec-to', to.toISOString().slice(0, 10));
     loadExecutiveDashboard();
 }
 

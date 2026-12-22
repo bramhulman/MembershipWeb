@@ -34,22 +34,27 @@
                     <input type="hidden" name="member_no" id="m-no">
                     <div class="col-md-6">
                         <label class="form-label small fw-semibold">Full Name *</label>
-                        <input type="text" name="name" id="m-name" class="form-control" required>
+                        <input type="text" name="name" id="m-name" class="form-control" placeholder="e.g. Budi Santoso" required>
                     </div>
                     <div class="col-md-6">
                         <label class="form-label small fw-semibold">Mobile Number *</label>
-                        <input type="text" name="mobile_no" id="m-mobile" class="form-control" required>
+                        <input type="text" name="mobile_no" id="m-mobile" class="form-control" placeholder="0812... or 62812..." required>
+                        <div class="form-text text-xs">Auto-normalized (628 &rarr; 08) &amp; checked for duplicates.</div>
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label small fw-semibold">Email</label>
-                        <input type="email" name="email" id="m-email" class="form-control">
+                        <label class="form-label small fw-semibold">Email <span class="text-muted fw-normal">(OTP &amp; Promo)</span></label>
+                        <input type="email" name="email" id="m-email" class="form-control" placeholder="member@email.com">
                     </div>
-                    <div class="col-md-6">
+                    <div class="col-md-3">
                         <label class="form-label small fw-semibold">Gender</label>
                         <select name="sex" id="m-sex" class="form-select">
                             <option value="M">Male</option>
                             <option value="F">Female</option>
                         </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold">Birth Date</label>
+                        <input type="text" name="dob" id="m-dob" class="form-control js-date-picker" placeholder="dd MMM yyyy">
                     </div>
                     <div class="col-md-6">
                         <label class="form-label small fw-semibold">Home Outlet *</label>
@@ -136,76 +141,7 @@
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-light" data-bs-dismiss="modal">Close</button>
-                    {{-- Member Tier Modal --}}
-<div class="modal fade" id="tierModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow">
-            <div class="modal-header">
-                <h5 class="modal-title fw-bold" id="tierModalTitle">Add Member Tier</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-            </div>
-            <form id="tier-form">
-                <div class="modal-body row g-3">
-                    <input type="hidden" id="tm-id">
-                    <div class="col-md-8">
-                        <label class="form-label small fw-semibold">Tier Name *</label>
-                        <input type="text" id="tm-name" class="form-control" maxlength="30" required>
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label small fw-semibold">Tier Level *</label>
-                        <input type="number" id="tm-level" class="form-control" value="1" min="1" max="99" required>
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label small fw-semibold">Earn Multiplier (x) *</label>
-                        <input type="number" step="0.01" id="tm-mult" class="form-control" value="1.00" min="0.1" required>
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label small fw-semibold">Point Value (Rp) *</label>
-                        <input type="number" step="0.01" id="tm-pval" class="form-control" value="10000" min="0" required>
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label small fw-semibold">Redeem Value (Rp)</label>
-                        <input type="number" step="0.01" id="tm-rval" class="form-control" value="1" min="0">
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label small fw-semibold">Min Transaction (Rp)</label>
-                        <input type="number" step="0.01" id="tm-mintrans" class="form-control" value="0" min="0">
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label small fw-semibold">Upgrade Min Spend (Rp)</label>
-                        <input type="number" step="0.01" id="tm-upspend" class="form-control" placeholder="Optional">
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label small fw-semibold">Upgrade Min Point</label>
-                        <input type="number" step="0.01" id="tm-uppoint" class="form-control" placeholder="Optional">
-                    </div>
-                    <div class="col-md-3">
-                        <label class="form-label small fw-semibold">Fee (Rp)</label>
-                        <input type="number" step="0.01" id="tm-fee" class="form-control" value="0" min="0">
-                    </div>
-                    <div class="col-md-3">
-                        <label class="form-label small fw-semibold">Valid (Mo)</label>
-                        <input type="number" id="tm-valid" class="form-control" placeholder="Lifetime">
-                    </div>
-                    <div class="col-12">
-                        <div class="form-check">
-                            <input class="form-check-input" type="checkbox" id="tm-active" checked>
-                            <label class="form-check-label small fw-semibold" for="tm-active">Tier is Active</label>
-                        </div>
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Close</button>
-                    @if($user->isManagementAll() || $user->isManagementLimited())
-                        <button type="submit" class="btn btn-primary">Save Tier</button>
-                    @endif
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
-
-@if($user->isManagementAll())
+                    @if($user->isManagementAll())
                         <button type="submit" class="btn btn-primary">Update Rule</button>
                     @endif
                 </div>

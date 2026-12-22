@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -19,6 +20,15 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        $appUrl = rtrim((string) config('app.url'), '/');
+        if ($appUrl !== '' && !app()->runningInConsole()) {
+            $path = (string) (parse_url($appUrl, PHP_URL_PATH) ?? '');
+            if (($path !== '' && $path !== '/') || app()->environment('production')) {
+                URL::forceRootUrl($appUrl);
+                if (str_starts_with($appUrl, 'https://')) {
+                    URL::forceScheme('https');
+                }
+            }
+        }
     }
 }

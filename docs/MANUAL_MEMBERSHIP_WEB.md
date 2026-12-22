@@ -38,7 +38,7 @@ Panduan lengkap penggunaan dan konfigurasi aplikasi **DreamPos Membership** (`D:
 Menu **Member Level & Points** terdiri dari 3 bagian utama. Hanya user **Management (All Access)** yang dapat menyimpan perubahan.
 
 ### A. Quick Point Rule Setup (Pengaturan Perolehan Poin)
-Digunakan untuk mengatur rumus berapa poin yang didapatkan member setiap kali berbelanja di POS.
+Digunakan untuk mengatur rumus berapa poin yang didapatkan member setiap kali berbelanja di POS. Anda dapat memakai tombol **Preset 1-Klik** di bagian kanan atas kartu (`10rb = 1 Pt`, `Cashback 5%`, atau `100rb = 1 Pt`) untuk langsung mengisi form dan melihat estimasinya di **Live Simulator**.
 
 | Field | Penjelasan | Contoh Penggunaan |
 | :--- | :--- | :--- |
@@ -85,10 +85,11 @@ Kartu di sebelah kanan digunakan untuk mengatur **nilai tukar poin saat redeem**
 | **Point Value (Rp / Pt)** | Nilai dasar 1 poin untuk referensi/akuntansi earning. | `1.00` atau `1000.00` |
 | **Redeem Value (Rp / Pt)** | **Nilai tukar rupiah per 1 poin saat member membayar / menukar poin di POS.** | Jika diisi `50000.00`, maka **1 poin = potongan Rp 50.000**. Jika diisi `1000.00`, maka **1 poin = Rp 1.000**. |
 | **Min Redeem Pt** | Jumlah poin minimal yang harus dimiliki/ditukar member dalam 1 transaksi redeem. | `10.00` (member baru boleh redeem jika menukar minimal 10 poin). |
+| **Redeem Step (Pt)** | Kelipatan jumlah poin yang dapat ditukar dalam 1 transaksi redeem. | `1` (bebas per 1 poin) atau `5` (harus kelipatan 5 poin: 5, 10, 15, dst.). |
 | **Max Redeem (%)** | Batas maksimal persentase dari total tagihan yang boleh dibayar menggunakan poin. | `50.00` (untuk tagihan Rp 200.000, maksimal pembayaran dengan poin adalah Rp 100.000; sisanya wajib dibayar tunai/QRIS/kartu). Isi `100` jika boleh bayar penuh dengan poin. |
 | **Expiry (Months)** | Masa berlaku poin sejak transaksi (dalam bulan). | `12` (poin kedaluwarsa 12 bulan setelah diperoleh). |
 
-> **Tips Penting:** Setelah selesai mengisi, pastikan menekan tombol **Save Point Settings** agar tersimpan ke `cld_pointsetting` dan `cld_membertype`.
+> **Live Redeem Preview & Tips:** Di bawah form tersedia kotak **Live Redeem Preview** (simulasi tagihan Rp 200.000 dengan saldo 100 poin) untuk mengecek langsung maksimal poin & potongan rupiah yang berlaku sebelum menekan **Save Point Settings**.
 
 ---
 
@@ -96,7 +97,7 @@ Kartu di sebelah kanan digunakan untuk mengatur **nilai tukar poin saat redeem**
 
 Pada seluruh tabel utama (**Active & Historical Point Rules**, **Members**, dan **Branch Users**), Anda **cukup mengklik di mana saja pada baris data yang diinginkan** (tidak harus menekan tombol kecil di kolom kanan) untuk membuka jendela popup detail & update:
 1. **Tabel `Active & Historical Point Rules`**: Klik baris mana saja untuk membuka popup **Point Rule Detail** (mengubah nama rule, tier, tipe kalkulasi, nominal step/persen, base amount, min trans, atau status aktif). Tombol **Toggle** di kanan tetap berfungsi untuk aktif/nonaktif cepat.
-2. **Tabel `Members`**: Klik baris member untuk membuka popup **Edit Member** (mengubah nama, no HP, email, outlet asal, tier, alamat).
+2. **Tabel `Members`**: Klik baris member untuk membuka popup **Edit Member** (mengubah nama, no HP, email untuk OTP/promo, tanggal lahir opsional, outlet asal, tier, alamat). Saat mendaftar/mengedit, nomor HP otomatis dinormalisasi (`628...` &rarr; `08...`) dan dicek anti-duplikat HP/Email. Di kotak pencarian *Search Member*, tekan `Enter` untuk langsung mencari.
 3. **Tabel `Branch Users`**: Klik baris user untuk membuka popup **Edit User** (mengubah role, outlet yang diizinkan, akses `rptf`/`rptPriv`, atau reset password).
 
 ---

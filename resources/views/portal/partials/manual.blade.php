@@ -49,9 +49,9 @@
                     <div class="card-header bg-white fw-bold"><i class="fa-solid fa-sliders text-warning me-2"></i>2. Earning &amp; Redeem Point Rules</div>
                     <div class="card-body small">
                         <ul class="mb-0 ps-3 d-flex flex-column gap-2">
-                            <li><strong>Quick Point Rule Setup</strong>: Choose <em>Type 1: Nominal Spend Step</em> (e.g. Rp 10,000 = 1 pt) or <em>Type 2: Percentage</em> (e.g. 10% of Subtotal). Use the <strong>Live Simulator</strong> before applying.</li>
+                            <li><strong>Quick Point Rule Setup</strong>: Use 1-click preset pills (<em>10rb = 1 Pt</em>, <em>Cashback 5%</em>, <em>100rb = 1 Pt</em>) or choose <em>Type 1: Nominal Spend Step</em> / <em>Type 2: Percentage</em>. Verify with the <strong>Live Simulator</strong> before applying.</li>
                             <li><strong>Deactivate Existing Active Rules</strong>: Keep checked to avoid double/stacked points. If multiple rules are active on the same tier, a red <strong>Stacked Rules Warning</strong> will highlight them; use <strong>Toggle</strong> or click any row to edit.</li>
-                            <li><strong>Redeem &amp; Tier Multiplier</strong>: Set <em>Redeem Value (Rp/Pt)</em>, <em>Min Redeem Pt</em>, <em>Max Redeem (%)</em>, <em>Expiry (Months)</em>, and <em>Earn Multiplier (x)</em>.</li>
+                            <li><strong>Redeem &amp; Tier Multiplier</strong>: Set <em>Redeem Value (Rp/Pt)</em>, <em>Min Redeem Pt</em>, <em>Redeem Step (Pt)</em>, <em>Max Redeem (%)</em>, <em>Expiry (Months)</em>, and <em>Earn Multiplier (x)</em>, then verify using the <strong>Live Redeem Preview</strong>.</li>
                         </ul>
                     </div>
                 </div>
@@ -61,7 +61,7 @@
                     <div class="card-header bg-white fw-bold"><i class="fa-solid fa-users text-info me-2"></i>3. Tiers, Members, Outlets &amp; Reports</div>
                     <div class="card-body small">
                         <ul class="mb-0 ps-3 d-flex flex-column gap-2">
-                            <li><strong>Member Tier &amp; Members</strong>: Full CRUD access. Click any table row to open the detail/edit popup. Use <em>Clear</em> to reset member search and <em>CSV / Excel</em> buttons to export.</li>
+                            <li><strong>Member Tier &amp; Members</strong>: Full CRUD access with automatic phone normalization (<code>628</code> &rarr; <code>08</code>), duplicate phone/email protection, and optional Birth Date. Press <em>Enter</em> to search, click any row to edit, use <em>Clear</em> to reset, and <em>CSV / Excel</em> to export.</li>
                             <li><strong>Outlets &amp; Brands</strong>: Click a Brand on the left to filter outlets; click any outlet row for full address/phone details, or export to CSV/Excel.</li>
                             <li><strong>9 Member Reports</strong>: Open <em>Member Reports</em> in the sidebar, filter by Date, Brand, Outlet, or Member No, and export to CSV, Excel (.xlsx), or Print.</li>
                         </ul>

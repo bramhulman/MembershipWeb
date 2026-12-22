@@ -8,6 +8,29 @@ use Illuminate\Support\Facades\DB;
 
 class MemberController extends BasePortalController
 {
+    private function normalizeMobileVariants(string $raw): array
+    {
+        $digits = preg_replace('/[^0-9]/', '', $raw) ?? '';
+        if ($digits === '') {
+            return ['primary' => trim($raw), 'variants' => []];
+        }
+        if (str_starts_with($digits, '62')) {
+            $local = '0' . substr($digits, 2);
+            $intl  = $digits;
+        } elseif (str_starts_with($digits, '0')) {
+            $local = $digits;
+            $intl  = '62' . substr($digits, 1);
+        } else {
+            $local = $digits;
+            $intl  = $digits;
+        }
+
+        return [
+            'primary'  => $local,
+            'variants' => array_values(array_unique(array_filter([$local, $intl, '+' . $intl, trim($raw)]))),
+        ];
+    }
+
     private function buildFilteredQuery(Request $request, $user)
     {
         $allowedIds = $user->allowedOutletIds();
@@ -31,11 +54,15 @@ class MemberController extends BasePortalController
             }
             if ($q !== '') {
                 $like = '%' . $q . '%';
-                $query->where(function ($sub) use ($like) {
+                $phoneNorm = $this->normalizeMobileVariants($q);
+                $query->where(function ($sub) use ($like, $phoneNorm) {
                     $sub->where('m.Number', 'LIKE', $like)
                         ->orWhere('m.Name', 'LIKE', $like)
                         ->orWhere('m.MobileNo', 'LIKE', $like)
                         ->orWhere('m.Email', 'LIKE', $like);
+                    if (!empty($phoneNorm['variants'])) {
+                        $sub->orWhereIn('m.MobileNo', $phoneNorm['variants']);
+                    }
                 });
             }
         }
@@ -52,7 +79,7 @@ class MemberController extends BasePortalController
         $query = $this->buildFilteredQuery($request, $user);
         $total = (clone $query)->count();
         $rows  = $query->select([
-                'm.ID', 'm.Number', 'm.Name', 'm.MobileNo', 'm.Email', 'm.Sex', 'm.Address',
+                'm.ID', 'm.Number', 'm.Name', 'm.MobileNo', 'm.Email', 'm.Sex', 'm.DOB', 'm.Address',
                 'm.JoinDate', 'm.Points', 'm.Saldo', 'm.is_active',
                 'm.MemberTypeID', 'mt.Name as TierName',
                 'm.OutletID', 'o.Kode as OutletCode', 'o.Nama as OutletName',
@@ -128,50 +155,78 @@ class MemberController extends BasePortalController
             'outlet_id'      => 'required|integer|min:1',
             'member_type_id' => 'required|integer|min:1',
             'sex'            => 'nullable|in:M,F',
+            'dob'            => 'nullable|date',
             'address'        => 'nullable|string|max:200',
         ]);
 
         $outletId = (int) $validated['outlet_id'];
         $this->assertOutletAllowed($user, $outletId);
 
-        $custId   = (int) ($user->CustID ?: 29);
-        $memberNo = trim((string) ($validated['member_no'] ?? ''));
-        $email    = strtolower(trim((string) ($validated['email'] ?? '')));
+        $custId    = (int) ($user->CustID ?: 29);
+        $memberNo  = trim((string) ($validated['member_no'] ?? ''));
+        $email     = strtolower(trim((string) ($validated['email'] ?? '')));
+        $phoneInfo = $this->normalizeMobileVariants((string) $validated['mobile_no']);
+        $mobile    = $phoneInfo['primary'];
 
         $existing = $memberNo !== ''
             ? DB::table('cld_member')->where('Number', $memberNo)->where('IsDeleted', 0)->first()
             : null;
 
+        // Prevent duplicate registration by normalized MobileNo or Email
+        $dupQuery = DB::table('cld_member')->where('IsDeleted', 0);
+        if ($existing) {
+            $dupQuery->where('ID', '!=', $existing->ID);
+        }
+        $dup = (clone $dupQuery)->where(function ($q) use ($phoneInfo, $email) {
+            if (!empty($phoneInfo['variants'])) {
+                $q->whereIn('MobileNo', $phoneInfo['variants']);
+            }
+            if ($email !== '') {
+                $q->orWhereRaw('LOWER(Email) = ?', [$email]);
+            }
+        })->first(['Number', 'Name', 'MobileNo', 'Email']);
+
+        if ($dup) {
+            return response()->json([
+                'message' => "Duplicate member detected: {$dup->Name} ({$dup->Number}) already uses this mobile number or email.",
+            ], 422);
+        }
+
         if ($existing) {
             $this->assertOutletAllowed($user, (int) $existing->OutletID);
-            DB::table('cld_member')->where('ID', $existing->ID)->update([
+            $updateData = [
                 'Name'         => substr($validated['name'], 0, 30),
-                'MobileNo'     => $validated['mobile_no'],
+                'MobileNo'     => $mobile,
                 'Email'        => $email,
                 'OutletID'     => $outletId,
                 'MemberTypeID' => (int) $validated['member_type_id'],
                 'Sex'          => $validated['sex'] ?? ($existing->Sex ?: 'M'),
                 'Address'      => $validated['address'] ?? '',
-            ]);
+            ];
+            if (!empty($validated['dob'])) {
+                $updateData['DOB'] = $validated['dob'] . ' 00:00:00';
+            }
+            DB::table('cld_member')->where('ID', $existing->ID)->update($updateData);
             $this->recordAudit($user, 'UPDATE_MEMBER', 'cld_member', $memberNo, "Updated member {$memberNo}");
             return response()->json(['message' => "Member {$memberNo} updated successfully."]);
         }
 
-        $memberNo = DB::transaction(function () use ($custId, $outletId, $memberNo, $email, $validated) {
+        $memberNo = DB::transaction(function () use ($custId, $outletId, $memberNo, $email, $mobile, $validated) {
             $newId = ((int) DB::table('cld_member')->lockForUpdate()->max('ID')) + 1;
             if ($memberNo === '') {
                 $prefix   = str_pad((string) $custId, 3, '0', STR_PAD_LEFT);
                 $memberNo = $prefix . str_pad((string) (1000000 + $newId), 7, '0', STR_PAD_LEFT);
             }
             $now = now();
+            $dob = !empty($validated['dob']) ? ($validated['dob'] . ' 00:00:00') : '1990-01-01 00:00:00';
             DB::table('cld_member')->insert([
                 'ID' => $newId, 'Number' => $memberNo, 'Name' => substr($validated['name'], 0, 30),
                 'MemberTypeID' => (int) $validated['member_type_id'],
                 'JoinDate' => $now->format('Y-m-d H:i:s'),
                 'ExpireDate' => $now->copy()->addYear()->format('Y-m-d H:i:s'),
                 'ParentID' => $newId, 'Sex' => $validated['sex'] ?? 'M', 'Religion' => '-',
-                'Address' => $validated['address'] ?? '', 'MobileNo' => $validated['mobile_no'],
-                'Email' => $email, 'Status' => 'Active', 'DOB' => '1990-01-01 00:00:00',
+                'Address' => $validated['address'] ?? '', 'MobileNo' => $mobile,
+                'Email' => $email, 'Status' => 'Active', 'DOB' => $dob,
                 'Dmarrige' => '1900-01-01 00:00:00', 'Saldo' => 0, 'Points' => 0,
                 'Notes' => 'REGISTERED VIA BRANCH DASHBOARD', 'CustID' => $custId,
                 'OutletID' => $outletId, 'LastTrans' => $now->format('Y-m-d H:i:s'),

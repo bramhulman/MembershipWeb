@@ -9,8 +9,10 @@
   <!-- Local Bundled Assets (Offline/Intranet Ready) -->
   <link rel="stylesheet" href="{{ asset('vendor/assets/bootstrap.min.css') }}">
   <link rel="stylesheet" href="{{ asset('vendor/assets/fontawesome.min.css') }}">
+  <link rel="stylesheet" href="{{ asset('vendor/assets/flatpickr.min.css') }}">
   <script src="{{ asset('vendor/assets/chart.umd.min.js') }}"></script>
   <script src="{{ asset('vendor/assets/qrcode.min.js') }}"></script>
+  <script src="{{ asset('vendor/assets/flatpickr.min.js') }}"></script>
   <!-- Optional Tailwind Utilities (preflight disabled) -->
   <script>
     window.tailwind = { config: { corePlugins: { preflight: false } } };
@@ -106,6 +108,8 @@
 
     @media print {
       .no-print { display: none !important; }
+      #tab-reports .d-md-block { display: block !important; }
+      #tab-reports .d-md-none { display: none !important; }
     }
   </style>
   @stack('styles')
