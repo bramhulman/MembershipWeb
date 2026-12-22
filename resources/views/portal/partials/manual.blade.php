@@ -75,7 +75,7 @@
                         <ul class="mb-0 ps-3 d-flex flex-column gap-2">
                             <li><strong>Branch Users</strong>: Create/edit users, assign roles (<em>Management All</em>, <em>Multi-Outlet</em>, <em>Outlet Manager</em>, <em>Member</em>), and control <code>rptf</code> (report access) &amp; <code>rptPriv</code> (revenue visibility).</li>
                             <li><strong>Soft Delete &amp; Restore</strong>: Deleting a user marks them inactive (<code>is_active=0</code>) so they can be restored anytime.</li>
-                            <li><strong>Branding, Audit &amp; Error Logs</strong>: Click the image icon next to the top-left logo to customize branch logo/title. Inspect all admin changes in <em>Audit Log</em> and system exceptions in <em>Error Logs</em>.</li>
+                            <li><strong>Branding, Audit &amp; Error Logs</strong>: Double-click the top-left logo to customize branch logo/title (<em>Management All</em> only). Inspect all admin changes in <em>Audit Log</em> and system exceptions in <em>Error Logs</em>.</li>
                         </ul>
                     </div>
                 </div>

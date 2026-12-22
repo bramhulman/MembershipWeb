@@ -14,7 +14,7 @@ Panduan lengkap penggunaan dan konfigurasi aplikasi **DreamPos Membership** (`D:
 ### B. Tipe User (`role_type`) & Pembatasan Akses
 1. **Management (All Access)** (`management_all`):
    - Akses penuh ke seluruh outlet & brand pada branch.
-   - Dapat mengubah pengaturan **Member Level & Point Rules**, mengelola **Branch Users** (Tambah, Edit, Soft Delete, Restore), serta mengganti **Logo & Judul Branch** (ikon gambar di pojok kiri atas).
+   - Dapat mengubah pengaturan **Member Level & Point Rules**, mengelola **Branch Users** (Tambah, Edit, Soft Delete, Restore), serta mengganti **Logo & Judul Branch** (klik 2 kali pada logo di pojok kiri atas).
 2. **Management (Multi-Outlet)** (`management_limited`):
    - Akses ke beberapa outlet yang dipilih pada `cld_userxstore`.
    - Menu **Member Level & Point Rules** bersifat *Read-Only*.
@@ -111,4 +111,4 @@ Pada seluruh tabel utama (**Active & Historical Point Rules**, **Members**, dan 
 - **Branch Users** *(khusus Management All)*:
   - Mendukung **Soft Delete** (ikon user-slash): user yang dihapus menjadi *Inactive* dan dapat di-**Restore** kapan saja.
 - **Custom Logo Branch** *(khusus Management All)*:
-  - Klik ikon gambar di samping judul kiri atas (**Din Taifung Membership**) untuk mengunggah logo baru (`PNG/JPG/SVG/WEBP`, maks 2 MB) atau mengubah judul tampilan.
+  - Klik **2 kali** pada logo di pojok kiri atas (**Din Taifung Membership**) untuk mengunggah logo baru (`PNG/JPG/SVG/WEBP`, maks 2 MB) atau mengubah judul tampilan.

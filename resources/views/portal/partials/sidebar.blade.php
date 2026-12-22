@@ -3,7 +3,13 @@
         <div class="p-4 border-bottom border-white border-opacity-10">
             <div class="d-flex align-items-center justify-content-between gap-2">
                 <div class="d-flex align-items-center gap-2 overflow-hidden">
-                    <div id="sidebar-logo-box" class="rounded-3 bg-primary d-flex align-items-center justify-content-center flex-shrink-0 overflow-hidden" style="width: 38px; height: 38px;">
+                    <div id="sidebar-logo-box"
+                         class="rounded-3 bg-primary d-flex align-items-center justify-content-center flex-shrink-0 overflow-hidden"
+                         style="width: 38px; height: 38px;{{ $user->isManagementAll() ? ' cursor: pointer;' : '' }}"
+                         @if($user->isManagementAll())
+                             ondblclick="new bootstrap.Modal(document.getElementById('brandingModal')).show()"
+                             title="Double-click logo to customize Logo &amp; Title"
+                         @endif>
                         @if(!empty($branding['logo_url']))
                             <img src="{{ $branding['logo_url'] }}" alt="Logo" class="w-100 h-100 object-fit-cover bg-white">
                         @else
@@ -15,11 +21,6 @@
                         <div class="text-xs text-indigo-200">Membership</div>
                     </div>
                 </div>
-                @if($user->isManagementAll())
-                    <button type="button" class="btn btn-sm btn-outline-secondary border-0 text-slate-400" data-bs-toggle="modal" data-bs-target="#brandingModal" title="Customize Logo &amp; Title">
-                        <i class="fa-solid fa-image"></i>
-                    </button>
-                @endif
             </div>
         </div>
 
