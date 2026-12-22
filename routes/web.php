@@ -20,6 +20,8 @@ Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 Route::post('/forgot-password/otp', [AuthController::class, 'requestForgotOtp'])->name('forgot.otp.request');
 Route::post('/forgot-password/reset', [AuthController::class, 'resetPasswordWithOtp'])->name('forgot.otp.reset');
+Route::post('/member-login/otp', [AuthController::class, 'requestMemberOtp'])->name('member.otp.request');
+Route::post('/member-login/verify', [AuthController::class, 'verifyMemberOtp'])->name('member.otp.verify');
 
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [ExecutiveDashboardController::class, 'index'])->name('dashboard');

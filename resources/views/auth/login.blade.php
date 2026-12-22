@@ -34,7 +34,20 @@
         </div>
       @endif
 
-      <form method="POST" action="{{ route('login.post') }}">
+      <ul class="nav nav-pills nav-fill mb-4 bg-light p-1 rounded-3 small" id="loginModeTabs">
+        <li class="nav-item">
+          <button type="button" class="nav-link active fw-semibold py-2" id="tab-btn-staff">
+            <i class="fa-solid fa-user-shield me-1"></i> Staff / Admin
+          </button>
+        </li>
+        <li class="nav-item">
+          <button type="button" class="nav-link fw-semibold py-2" id="tab-btn-member">
+            <i class="fa-solid fa-envelope-open-text me-1"></i> Member (Email OTP)
+          </button>
+        </li>
+      </ul>
+
+      <form method="POST" action="{{ route('login.post') }}" id="staffLoginForm">
         @csrf
         <div class="mb-3">
           <label class="form-label small fw-semibold">Username or Email</label>
@@ -72,6 +85,39 @@
           <i class="fa-solid fa-right-to-bracket me-1"></i> Sign In
         </button>
       </form>
+
+      <div id="memberOtpBox" class="d-none">
+        <div id="memberOtpAlert" class="alert d-none py-2 px-3 small"></div>
+        <div id="memberOtpStep1">
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Registered Member Email</label>
+            <div class="input-group">
+              <span class="input-group-text bg-light"><i class="fa-solid fa-envelope"></i></span>
+              <input type="email" id="memOtpEmail" class="form-control" placeholder="Enter your email...">
+            </div>
+          </div>
+          <button type="button" id="btnSendMemberOtp" class="btn btn-primary w-100 fw-semibold py-2">
+            <i class="fa-solid fa-paper-plane me-1"></i> Send Login OTP
+          </button>
+        </div>
+        <div id="memberOtpStep2" class="d-none">
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">6-Digit OTP Code</label>
+            <input type="text" id="memOtpCode" class="form-control text-center fw-bold fs-5" maxlength="6" placeholder="000000">
+          </div>
+          <div class="d-flex gap-2">
+            <button type="button" id="btnBackMemberOtp" class="btn btn-light">Back</button>
+            <button type="button" id="btnVerifyMemberOtp" class="btn btn-success flex-grow-1 fw-semibold">
+              <i class="fa-solid fa-circle-check me-1"></i> Verify &amp; Sign In
+            </button>
+          </div>
+        </div>
+        <div class="text-center mt-3">
+          <a href="{{ route('join.show') }}" class="small text-decoration-none fw-semibold">
+            Not a member yet? Register here
+          </a>
+        </div>
+      </div>
 
       <div class="text-center text-muted small mt-4 pt-3 border-top">
         <i class="fa-solid fa-code-branch me-1"></i>Version <strong>v{{ config('app.version') }}</strong>
@@ -202,6 +248,63 @@ $(function () {
         showOtpAlert(xhr.responseJSON?.error || firstErr || 'Failed to reset password.', 'danger');
       })
       .always(function () { $btn.prop('disabled', false); });
+  });
+
+  function setLoginMode(mode) {
+    const isMember = mode === 'member';
+    $('#tab-btn-staff').toggleClass('active', !isMember);
+    $('#tab-btn-member').toggleClass('active', isMember);
+    $('#staffLoginForm').toggleClass('d-none', isMember);
+    $('#memberOtpBox').toggleClass('d-none', !isMember);
+  }
+  $('#tab-btn-staff').on('click', () => setLoginMode('staff'));
+  $('#tab-btn-member').on('click', () => setLoginMode('member'));
+  if (new URLSearchParams(window.location.search).get('mode') === 'member') {
+    setLoginMode('member');
+  }
+
+  function showMemberOtpAlert(msg, type) {
+    $('#memberOtpAlert').removeClass('d-none alert-success alert-danger').addClass('alert-' + type).html(msg);
+  }
+
+  $('#btnSendMemberOtp').on('click', function () {
+    const email = $('#memOtpEmail').val().trim();
+    if (!email) return showMemberOtpAlert('Please enter your registered email.', 'danger');
+    const $btn = $(this).prop('disabled', true);
+    $.post('{{ route("member.otp.request") }}', { email })
+      .done(res => {
+        let msg = res.message;
+        if (res.dev_otp_preview) {
+          msg += '<br><small class="text-muted">[Local Preview OTP: <strong>' + res.dev_otp_preview + '</strong>]</small>';
+          $('#memOtpCode').val(res.dev_otp_preview);
+        }
+        showMemberOtpAlert(msg, 'success');
+        $('#memberOtpStep1').addClass('d-none');
+        $('#memberOtpStep2').removeClass('d-none');
+      })
+      .fail(xhr => showMemberOtpAlert(xhr.responseJSON?.error || xhr.responseJSON?.message || 'Failed to send OTP.', 'danger'))
+      .always(() => $btn.prop('disabled', false));
+  });
+
+  $('#btnBackMemberOtp').on('click', function () {
+    $('#memberOtpStep2').addClass('d-none');
+    $('#memberOtpStep1').removeClass('d-none');
+  });
+
+  $('#btnVerifyMemberOtp').on('click', function () {
+    const $btn = $(this).prop('disabled', true);
+    $.post('{{ route("member.otp.verify") }}', {
+      email: $('#memOtpEmail').val().trim(),
+      otp: $('#memOtpCode').val().trim()
+    })
+      .done(res => {
+        window.location.href = res.redirect || '{{ route("dashboard") }}';
+      })
+      .fail(xhr => {
+        const firstErr = xhr.responseJSON?.errors ? Object.values(xhr.responseJSON.errors)[0][0] : null;
+        showMemberOtpAlert(xhr.responseJSON?.error || firstErr || 'Invalid OTP code.', 'danger');
+      })
+      .always(() => $btn.prop('disabled', false));
   });
 });
 </script>

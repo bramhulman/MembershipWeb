@@ -66,6 +66,11 @@
                 <button type="submit" id="join-submit-btn" class="btn btn-primary w-100 py-2 fw-semibold">
                     <i class="fa-solid fa-user-plus me-1"></i> Join Membership
                 </button>
+                <div class="text-center mt-3">
+                    <a href="{{ route('login', ['mode' => 'member']) }}" class="small text-decoration-none fw-semibold">
+                        Already a member? Sign in with Email OTP
+                    </a>
+                </div>
             </form>
 
             <div id="join-success" class="d-none text-center">
@@ -86,9 +91,12 @@
                 </div>
 
                 <p class="small text-muted mb-3">Show this QR code to the cashier on every visit to earn &amp; redeem points.</p>
-                <a href="{{ route('login') }}" class="btn btn-outline-primary btn-sm w-100">
-                    <i class="fa-solid fa-right-to-bracket me-1"></i> Open Member Portal (OTP Email)
+                <a href="{{ route('login', ['mode' => 'member']) }}" class="btn btn-primary btn-sm w-100 mb-2">
+                    <i class="fa-solid fa-right-to-bracket me-1"></i> Open Member Portal (Email OTP)
                 </a>
+                <button type="button" id="btn-reset-join" class="btn btn-link btn-sm text-muted text-decoration-none w-100">
+                    Register another member
+                </button>
             </div>
         </div>
     </div>
@@ -97,6 +105,24 @@
 
 @push('scripts')
 <script>
+const JOIN_CARD_KEY = 'membership_digital_card_v1';
+
+function showDigitalCard(res) {
+    $('#join-form').addClass('d-none');
+    $('#card-name').text(res.name || '-');
+    $('#card-tier').text(res.tier_name || 'Member');
+    $('#card-outlet').text(res.outlet_name || '-');
+    $('#card-number').text(res.member_no || '-');
+    $('#card-points').text((res.points || 0) + ' Points' + (res.welcome_bonus > 0 ? ' (Welcome Bonus!)' : ''));
+
+    const qrEl = document.getElementById('member-qr-box');
+    qrEl.innerHTML = '';
+    if (typeof QRCode !== 'undefined' && res.member_no) {
+        new QRCode(qrEl, { text: res.member_no, width: 168, height: 168 });
+    }
+    $('#join-success').removeClass('d-none');
+}
+
 document.addEventListener('DOMContentLoaded', function () {
     if (typeof flatpickr !== 'undefined') {
         flatpickr('#join-dob', {
@@ -107,6 +133,20 @@ document.addEventListener('DOMContentLoaded', function () {
             allowInput: true
         });
     }
+    try {
+        const saved = localStorage.getItem(JOIN_CARD_KEY);
+        if (saved && !window.location.search.includes('new=1')) {
+            const parsed = JSON.parse(saved);
+            if (parsed && parsed.member_no) showDigitalCard(parsed);
+        }
+    } catch (_) {}
+});
+
+$('#btn-reset-join').on('click', function () {
+    try { localStorage.removeItem(JOIN_CARD_KEY); } catch (_) {}
+    $('#join-success').addClass('d-none');
+    $('#join-form')[0].reset();
+    $('#join-form').removeClass('d-none');
 });
 
 $('#join-form').on('submit', function (e) {
@@ -117,19 +157,8 @@ $('#join-form').on('submit', function (e) {
 
     $.post(@json(route('join.submit')), $(this).serialize())
         .done(res => {
-            $('#join-form').addClass('d-none');
-            $('#card-name').text(res.name);
-            $('#card-tier').text(res.tier_name);
-            $('#card-outlet').text(res.outlet_name);
-            $('#card-number').text(res.member_no);
-            $('#card-points').text((res.points || 0) + ' Points' + (res.welcome_bonus > 0 ? ' (Welcome Bonus!)' : ''));
-
-            const qrEl = document.getElementById('member-qr-box');
-            qrEl.innerHTML = '';
-            if (typeof QRCode !== 'undefined') {
-                new QRCode(qrEl, { text: res.member_no, width: 168, height: 168 });
-            }
-            $('#join-success').removeClass('d-none');
+            try { localStorage.setItem(JOIN_CARD_KEY, JSON.stringify(res)); } catch (_) {}
+            showDigitalCard(res);
         })
         .fail(xhr => {
             const msg = xhr.responseJSON?.message || 'Registration failed. Please check your details.';

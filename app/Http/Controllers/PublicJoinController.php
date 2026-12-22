@@ -170,6 +170,25 @@ class PublicJoinController extends Controller
                 ]);
             }
 
+            // Auto-provision cld_user (role_type = member) so member can log in via Email OTP later
+            $usrKey = substr($memberNo, 0, 20);
+            $hasUser = DB::table('cld_user')->where('Usr', $usrKey)->where('CustID', $custId)->exists();
+            if (!$hasUser) {
+                DB::table('cld_user')->insert([
+                    'Usr'               => $usrKey,
+                    'full_name'         => substr(trim($validated['name']), 0, 100),
+                    'password_hash'     => password_hash(bin2hex(random_bytes(16)), PASSWORD_BCRYPT),
+                    'CustID'            => $custId,
+                    'Email'             => $email,
+                    'role_type'         => 'member',
+                    'default_outlet_id' => $outlet->ID,
+                    'member_no'         => $memberNo,
+                    'is_active'         => 1,
+                    'rptPriv'           => 0,
+                    'rptf'              => 0,
+                ]);
+            }
+
             return [
                 'member_no'     => $memberNo,
                 'welcome_bonus' => $welcomePts,
