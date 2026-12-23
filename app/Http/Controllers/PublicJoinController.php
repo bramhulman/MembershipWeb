@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\MemberCommunicationService;
 use App\Support\BranchBranding;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class PublicJoinController extends Controller
 {
@@ -131,7 +133,7 @@ class PublicJoinController extends Controller
                 // Ignore if cld_pointrule is absent
             }
 
-            DB::table('cld_member')->insert([
+            $insertRow = [
                 'ID' => $newId, 'Number' => $memberNo, 'Name' => substr(trim($validated['name']), 0, 30),
                 'MemberTypeID' => $tierId,
                 'JoinDate' => $now->format('Y-m-d H:i:s'),
@@ -143,7 +145,12 @@ class PublicJoinController extends Controller
                 'Notes' => "SELF REGISTERED VIA QR ({$consent})", 'CustID' => $custId,
                 'OutletID' => $outlet->ID, 'LastTrans' => $now->format('Y-m-d H:i:s'),
                 'psw' => 'otpOnly', 'updated' => 0, 'is_active' => 1, 'IsDeleted' => 0,
-            ]);
+            ];
+            if (Schema::hasColumn('cld_member', 'promo_opt_in')) {
+                $insertRow['promo_opt_in']    = !empty($validated['promo_consent']) ? 1 : 0;
+                $insertRow['promo_opt_in_at'] = $now->format('Y-m-d H:i:s');
+            }
+            DB::table('cld_member')->insert($insertRow);
 
             if ($welcomePts > 0) {
                 DB::table('cld_memberpoint')->insert([
@@ -195,6 +202,14 @@ class PublicJoinController extends Controller
             ];
         });
 
+        MemberCommunicationService::sendWelcomeEmail(
+            $result['member_no'],
+            trim($validated['name']),
+            $email,
+            $outlet->Nama,
+            (float) $result['welcome_bonus']
+        );
+
         return response()->json([
             'message'       => 'Welcome! Your membership is now active.',
             'member_no'     => $result['member_no'],
@@ -204,5 +219,42 @@ class PublicJoinController extends Controller
             'points'        => $result['welcome_bonus'],
             'welcome_bonus' => $result['welcome_bonus'],
         ], 201);
+    }
+
+    public function unsubscribePromo(Request $request, string $member)
+    {
+        if (!$request->hasValidSignature()) {
+            abort(403, 'Invalid or expired unsubscribe link.');
+        }
+
+        $row = DB::table('cld_member')->where('Number', $member)->where('IsDeleted', 0)->first();
+        if (!$row) {
+            abort(404, 'Member not found.');
+        }
+
+        $upd = ['Notes' => trim(($row->Notes ? $row->Notes . ' | ' : '') . 'UNSUBSCRIBED PROMO EMAIL')];
+        if (Schema::hasColumn('cld_member', 'promo_opt_in')) {
+            $upd['promo_opt_in'] = 0;
+        }
+        DB::table('cld_member')->where('ID', $row->ID)->update($upd);
+
+        try {
+            DB::table('cld_portal_audit')->insert([
+                'actor_usr'   => substr($member, 0, 20),
+                'actor_role'  => 'member',
+                'action'      => 'PROMO_UNSUBSCRIBE',
+                'target_type' => 'cld_member',
+                'target_id'   => $member,
+                'summary'     => "Member {$member} unsubscribed from promotional emails",
+                'ip_address'  => $request->ip(),
+                'created_at'  => now()->format('Y-m-d H:i:s'),
+            ]);
+        } catch (\Throwable) {
+        }
+
+        return view('promo_unsubscribed', [
+            'member'   => $row,
+            'branding' => BranchBranding::get(),
+        ]);
     }
 }

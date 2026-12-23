@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', fn () => redirect()->route('login'));
 Route::get('/join', [PublicJoinController::class, 'show'])->name('join.show');
 Route::post('/join', [PublicJoinController::class, 'register'])->name('join.submit');
+Route::get('/promo/unsubscribe/{member}', [PublicJoinController::class, 'unsubscribePromo'])->name('promo.unsubscribe');
 
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->name('login.post');

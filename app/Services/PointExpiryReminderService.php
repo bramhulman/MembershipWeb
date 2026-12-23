@@ -29,10 +29,12 @@ class PointExpiryReminderService
             ->flip()
             ->all();
 
+        $hasOptIn = Schema::hasColumn('cld_member', 'promo_opt_in');
         $rows = DB::table('cld_memberpoint as mp')
             ->join('cld_member as m', 'm.Number', '=', 'mp.memberNo')
             ->leftJoin('cld_outlet as o', 'o.ID', '=', 'm.OutletID')
             ->where('m.IsDeleted', 0)
+            ->when($hasOptIn, fn ($q) => $q->where('m.promo_opt_in', 1))
             ->where('mp.RemainingPoint', '>', 0)
             ->whereNotNull('mp.ExpiryDate')
             ->whereBetween('mp.ExpiryDate', [$now, $end])
@@ -82,12 +84,14 @@ class PointExpiryReminderService
 
         foreach ($candidates as $m) {
             $ptsStr = number_format($m['expiring_points'], 0, ',', '.');
+            $unsubUrl = MemberCommunicationService::unsubscribeUrl($m['member_no']);
             $body = "Hello {$m['name']},\n\n"
                 . "Friendly reminder from {$brandTitle}: you have {$ptsStr} points (Member No: {$m['member_no']}) "
                 . "that will expire on {$m['nearest_expiry']}.\n\n"
                 . "Visit our outlet or sign in to view your Digital Member Card & Rewards before they expire:\n"
                 . "{$loginUrl}\n\n"
-                . "Thank you,\n{$brandTitle}";
+                . "Thank you,\n{$brandTitle}\n\n"
+                . "---\nUnsubscribe from promo reminders: {$unsubUrl}";
 
             try {
                 Mail::raw($body, function ($msg) use ($m, $brandTitle) {

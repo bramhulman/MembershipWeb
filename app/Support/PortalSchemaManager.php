@@ -10,7 +10,7 @@ class PortalSchemaManager
 {
     public static function ensureReadyOnce(): void
     {
-        Cache::remember('portal_schema_ready_v3', 3600, function () {
+        Cache::remember('portal_schema_ready_v4', 3600, function () {
             self::syncSchema();
             return true;
         });
@@ -240,6 +240,16 @@ class PortalSchemaManager
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8
             ");
             $changes[] = 'Created cld_portal_error_log table.';
+        }
+
+        // 5. cld_member promo consent columns (UU PDP compliance)
+        try {
+            if (Schema::hasTable('cld_member') && !Schema::hasColumn('cld_member', 'promo_opt_in')) {
+                DB::statement("ALTER TABLE `cld_member` ADD COLUMN `promo_opt_in` TINYINT(1) NOT NULL DEFAULT 1, ADD COLUMN `promo_opt_in_at` DATETIME NULL");
+                $changes[] = 'Added promo_opt_in columns to cld_member.';
+            }
+        } catch (\Throwable) {
+            // Non-blocking if DB user lacks ALTER privilege
         }
 
         return $changes;

@@ -114,6 +114,9 @@ Pada seluruh tabel utama (**Active & Historical Point Rules**, **Members**, dan 
 - **Pengingat Poin Kedaluwarsa Otomatis via Email**:
   - Sistem terjadwal setiap hari pukul `09:00` (`php artisan portal:send-expiry-reminders --days=14`) untuk mengecek poin aktif (`RemainingPoint > 0`) yang akan kedaluwarsa dalam 14 hari dan mengirim Email pengingat (maksimal 1 pengingat per 7 hari per member).
   - Manajemen juga dapat memantau jumlah member yang poinnya akan kedaluwarsa pada kartu **Point Liability** di **Executive Dashboard** dan menekan tombol **Remind** kapan saja.
+- **Welcome Email & Unsubscribe Promo (Kepatuhan UU PDP)**:
+  - Setiap member baru yang mendaftar (lewat QR `/join` maupun input staf di menu **Members**) otomatis menerima **Welcome Email** berisi nomor member, info welcome bonus (jika ada), dan link login Portal Member via OTP Email.
+  - Setiap Email Promo dan Pengingat Poin Kedaluwarsa menyertakan link **Unsubscribe** bertanda tangan digital (`/promo/unsubscribe/{member}`). Jika member mengklik Unsubscribe (`promo_opt_in = 0`), sistem otomatis menghentikan pengiriman email promosi kepada member tersebut (login OTP Email tetap berjalan).
 - **Outlets & Brands**: Daftar brand dan outlet yang dapat diakses oleh akun Anda (*View Only*).
 - **Rewards**: Katalog hadiah/voucher (`cld_gift`) beserta stok yang tersedia di masing-masing outlet yang Anda akses.
 - **Member Reports** (9 Laporan Standar DreamPos):

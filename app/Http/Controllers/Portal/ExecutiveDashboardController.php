@@ -3,12 +3,14 @@
 namespace App\Http\Controllers\Portal;
 
 use App\Support\BranchBranding;
+use App\Services\MemberCommunicationService;
 use App\Services\PointExpiryReminderService;
 use App\Support\PortalErrorLogger;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Schema;
 
 class ExecutiveDashboardController extends BasePortalController
 {
@@ -264,7 +266,19 @@ class ExecutiveDashboardController extends BasePortalController
         $emails = array_values(array_filter(array_map('trim', preg_split('/[,;]+/', $v['to_email']) ?: []), fn ($e) => filter_var($e, FILTER_VALIDATE_EMAIL)));
         if (empty($emails)) return response()->json(['error' => 'No valid recipient email address provided.'], 422);
 
+        $firstEmail = strtolower($emails[0]);
+        $memberRow = DB::table('cld_member')->where('IsDeleted', 0)->whereRaw('LOWER(Email) = ?', [$firstEmail])->first();
+        if ($memberRow && Schema::hasColumn('cld_member', 'promo_opt_in') && (int) $memberRow->promo_opt_in === 0) {
+            return response()->json(['error' => "Member {$memberRow->Name} ({$memberRow->Number}) has unsubscribed from promotional emails."], 422);
+        }
+
         $htmlBody = nl2br(e($v['body']));
+        if ($memberRow) {
+            $unsubUrl = MemberCommunicationService::unsubscribeUrl($memberRow->Number);
+            $htmlBody .= "<hr style=\"border:none;border-top:1px solid #e2e8f0;margin:20px 0;\">"
+                . "<p style=\"font-size:11px;color:#64748b;\">Tidak ingin menerima email promo? "
+                . "<a href=\"{$unsubUrl}\" style=\"color:#475569;\">Berhenti berlangganan (Unsubscribe)</a>.</p>";
+        }
         $file     = $request->file('attachment');
 
         try {

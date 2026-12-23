@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Portal;
 
 use App\Services\ExcelExportService;
+use App\Services\MemberCommunicationService;
 use App\Support\BranchBranding;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -238,6 +239,10 @@ class MemberController extends BasePortalController
         });
 
         $this->recordAudit($user, 'CREATE_MEMBER', 'cld_member', $memberNo, "Registered new member {$memberNo}");
+        if ($email !== '') {
+            $outletName = (string) (DB::table('cld_outlet')->where('ID', $outletId)->value('Nama') ?? 'Outlet');
+            MemberCommunicationService::sendWelcomeEmail($memberNo, trim($validated['name']), $email, $outletName, 0);
+        }
         return response()->json(['message' => "New member {$memberNo} registered successfully."], 201);
     }
 
