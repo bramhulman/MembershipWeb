@@ -73,5 +73,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/executive-dashboard', [ExecutiveDashboardController::class, 'executiveDashboard']);
         Route::get('/executive-dashboard/member-history/{memberNo}', [ExecutiveDashboardController::class, 'executiveMemberHistory']);
         Route::post('/executive-dashboard/send-promo-email', [ExecutiveDashboardController::class, 'sendPromoEmail']);
+        Route::get('/executive-dashboard/expiring-points', [ExecutiveDashboardController::class, 'expiringPointsPreview']);
+        Route::post('/executive-dashboard/send-expiry-reminders', [ExecutiveDashboardController::class, 'sendExpiryReminders']);
     });
 });

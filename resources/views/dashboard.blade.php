@@ -288,10 +288,21 @@
                                     <div class="text-xs text-muted text-uppercase fw-semibold">Outstanding Points</div>
                                     <div class="h4 fw-bold text-primary mb-0 mt-1" id="liab-total-pts">0 pts</div>
                                 </div>
-                                <div class="border rounded-3 p-3 bg-light">
+                                <div class="border rounded-3 p-3 bg-light mb-2">
                                     <div class="text-xs text-muted text-uppercase fw-semibold">Estimated Redeem Value</div>
                                     <div class="h5 fw-bold text-danger mb-0 mt-1" id="liab-est-rp">Rp 0</div>
                                     <div class="text-xs text-muted mt-1" id="liab-rval-note"></div>
+                                </div>
+                                <div class="border rounded-3 p-3 bg-warning-subtle d-flex justify-content-between align-items-center gap-2">
+                                    <div>
+                                        <div class="text-xs text-muted text-uppercase fw-semibold">Expiring in 14 Days</div>
+                                        <div class="fw-bold text-dark small" id="liab-expiring-count">0 eligible members</div>
+                                    </div>
+                                    @if($user->isManagementAll() || $user->isManagementLimited())
+                                        <button type="button" id="btn-send-expiry-reminders" class="btn btn-sm btn-warning fw-semibold text-nowrap" onclick="triggerExpiryReminders()">
+                                            <i class="fa-solid fa-bell me-1"></i> Remind
+                                        </button>
+                                    @endif
                                 </div>
                             </div>
                         </div>

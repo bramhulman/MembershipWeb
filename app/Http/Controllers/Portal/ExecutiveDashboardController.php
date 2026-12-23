@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Portal;
 
 use App\Support\BranchBranding;
+use App\Services\PointExpiryReminderService;
 use App\Support\PortalErrorLogger;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -279,5 +280,34 @@ class ExecutiveDashboardController extends BasePortalController
             $code = PortalErrorLogger::capture($e, 'ExecutiveDashboardController::sendPromoEmail', $request);
             return response()->json(['error' => "Failed to send promo email ({$code}): " . $e->getMessage(), 'error_code' => $code], 500);
         }
+    }
+
+    public function expiringPointsPreview(Request $request, PointExpiryReminderService $service)
+    {
+        $user = $this->currentUser();
+        $this->ensureStaff($user);
+        $days = max(1, min((int) $request->query('days', 14), 90));
+        $list = $service->findExpiringMembers($days, $user->allowedOutletIds());
+        return response()->json([
+            'days'  => $days,
+            'count' => count($list),
+            'items' => array_slice($list, 0, 20),
+        ]);
+    }
+
+    public function sendExpiryReminders(Request $request, PointExpiryReminderService $service)
+    {
+        $user = $this->currentUser();
+        if (!$user->isManagementAll() && !$user->isManagementLimited()) {
+            abort(403, 'Only Management users can send batch expiry reminders.');
+        }
+        $days = max(1, min((int) $request->input('days', 14), 90));
+        $res  = $service->sendReminders($days, false, $user->allowedOutletIds(), $user->Usr, $user->role_type);
+        return response()->json([
+            'message'  => "Expiry reminders sent: {$res['sent']} emailed, {$res['failed']} failed (out of {$res['eligible']} eligible).",
+            'eligible' => $res['eligible'],
+            'sent'     => $res['sent'],
+            'failed'   => $res['failed'],
+        ]);
     }
 }

@@ -38,7 +38,7 @@
                     <div class="card-body small">
                         <ul class="mb-0 ps-3 d-flex flex-column gap-2">
                             <li><strong>KPI &amp; Trend Charts</strong>: Monitor Birthdays (D-1 to D+7), Top Spend, Most Frequent, Active Members, Daily Revenue &amp; Visits, and Points Earned vs Redeemed.</li>
-                            <li><strong>Point Liability &amp; VIP Watchlist</strong>: Track total unredeemed points, estimated Rp redeem liability, and VIP members inactive for &gt;30 days (click the envelope icon to send a Win-Back Promo Email).</li>
+                            <li><strong>Point Liability, Expiry Reminders &amp; VIP Watchlist</strong>: Track total unredeemed points, estimated Rp redeem liability, and members with points expiring within 14 days (click <em>Remind</em> to send email reminders, also scheduled daily at 09:00).</li>
                             <li><strong>Member Insights</strong>: Click any member row or <em>History</em> button to view lifetime spend, Top 5 Favorite Menu Items, and Last 50 Transactions.</li>
                         </ul>
                     </div>

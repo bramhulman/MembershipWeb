@@ -11,3 +11,7 @@ Artisan::command('inspire', function () {
 Schedule::command('portal:prune-history')
     ->dailyAt('03:00')
     ->withoutOverlapping();
+
+Schedule::command('portal:send-expiry-reminders --days=14')
+    ->dailyAt('09:00')
+    ->withoutOverlapping();

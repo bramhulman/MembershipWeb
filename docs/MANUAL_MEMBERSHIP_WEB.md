@@ -111,6 +111,9 @@ Pada seluruh tabel utama (**Active & Historical Point Rules**, **Members**, dan 
   - **Repeat Visit Rate:** Mengukur persentase member aktif yang kembali bertransaksi ≥ 2x pada periode terpilih.
   - **Promo ROI & Point Liability:** Menampilkan nilai poin yang ditukar (redeem) vs omzet dari member yang me-redeem, rasio biaya promo terhadap omzet member, serta estimasi kewajiban rupiah atas poin beredar.
   - **Segmentasi RFM + Promo Email:** Mengelompokkan member (*Champions, Loyal, Potential, New, At Risk, Dormant*) lengkap dengan filter segmen dan tombol kirim **Promo Email** 1-klik.
+- **Pengingat Poin Kedaluwarsa Otomatis via Email**:
+  - Sistem terjadwal setiap hari pukul `09:00` (`php artisan portal:send-expiry-reminders --days=14`) untuk mengecek poin aktif (`RemainingPoint > 0`) yang akan kedaluwarsa dalam 14 hari dan mengirim Email pengingat (maksimal 1 pengingat per 7 hari per member).
+  - Manajemen juga dapat memantau jumlah member yang poinnya akan kedaluwarsa pada kartu **Point Liability** di **Executive Dashboard** dan menekan tombol **Remind** kapan saja.
 - **Outlets & Brands**: Daftar brand dan outlet yang dapat diakses oleh akun Anda (*View Only*).
 - **Rewards**: Katalog hadiah/voucher (`cld_gift`) beserta stok yang tersedia di masing-masing outlet yang Anda akses.
 - **Member Reports** (9 Laporan Standar DreamPos):

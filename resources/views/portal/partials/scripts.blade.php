@@ -1138,6 +1138,7 @@ function loadExecutiveDashboard() {
 
         const liab = res.point_liability || {};
         $('#liab-total-pts').text(fmtNum(liab.total_points) + ' pts');
+        loadExpiringPreview();
         $('#liab-est-rp').text(cachedExecCanRev ? ('Rp ' + fmtNum(liab.estimated_rp)) : 'Restricted');
         $('#liab-rval-note').text(cachedExecCanRev ? (`Based on Rp ${fmtNum(liab.redeem_value)} / pt`) : 'Revenue restricted (rptPriv=0)');
 
@@ -1421,6 +1422,25 @@ function loadLoyaltyImpact(segment = null) {
             });
         }
     }).fail(xhr => showAlert(xhr.responseJSON?.message || 'Failed to load Loyalty Impact report.', 'danger'));
+}
+
+function triggerExpiryReminders() {
+    if (!confirm('Send point expiry reminder emails to eligible members expiring within 14 days?')) return;
+    const btn = $('#btn-send-expiry-reminders').prop('disabled', true);
+    $.post('/portal-api/executive-dashboard/send-expiry-reminders', { days: 14 })
+        .done(res => {
+            showAlert(res.message);
+            loadExpiringPreview();
+        })
+        .fail(xhr => showAlert(xhr.responseJSON?.message || xhr.responseJSON?.error || 'Failed to send expiry reminders.', 'danger'))
+        .always(() => btn.prop('disabled', false));
+}
+
+function loadExpiringPreview() {
+    $.get('/portal-api/executive-dashboard/expiring-points', { days: 14 })
+        .done(res => {
+            $('#liab-expiring-count').text(`${fmtNum(res.count || 0)} eligible members`);
+        });
 }
 
 function loadAuditLogs() {
