@@ -55,9 +55,13 @@ Route::middleware('auth')->group(function () {
         Route::get('/outlets', [ReportController::class, 'listOutlets']);
         Route::get('/outlets/export-xlsx', [ReportController::class, 'exportOutletsXlsx']);
         Route::get('/rewards-matrix', [ReportController::class, 'rewardsMatrix']);
+        Route::post('/rewards/{giftId}/real-cost', [ReportController::class, 'updateRewardRealCost']);
+        Route::get('/budget-guardrails', [LoyaltyImpactController::class, 'budgetGuardrails']);
+        Route::post('/budget-guardrails', [LoyaltyImpactController::class, 'saveBudgetGuardrails']);
         Route::get('/reports/member-transactions', [ReportController::class, 'memberReport']);
         Route::get('/reports/export-xlsx', [ReportController::class, 'exportReportXlsx']);
         Route::get('/reports/loyalty-impact', [LoyaltyImpactController::class, 'index']);
+        Route::get('/reports/anomaly-cohort', [LoyaltyImpactController::class, 'anomalyAndCohort']);
 
         // Branch Users, Branding, Audit & Error Logs (Management All Only)
         Route::get('/users', [AdminPortalController::class, 'listBranchUsers']);

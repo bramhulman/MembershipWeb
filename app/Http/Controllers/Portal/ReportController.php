@@ -6,6 +6,7 @@ use App\Services\ExcelExportService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class ReportController extends BasePortalController
 {
@@ -43,9 +44,10 @@ class ReportController extends BasePortalController
         $allowedIds = $user->allowedOutletIds();
         $custId     = (int) ($user->CustID ?: 29);
 
+        $hasRealCost = Schema::hasColumn('cld_gift', 'RealCost');
         $gifts = DB::table('cld_gift')
             ->where('CustomerID', $custId)
-            ->selectRaw('ID, Kode, Nama, Type, Point, ExpireDate, CAST(Active AS UNSIGNED) as ActiveFlag, Notes')
+            ->selectRaw('ID, Kode, Nama, Type, Point, ' . ($hasRealCost ? 'RealCost' : '0 AS RealCost') . ', ExpireDate, CAST(Active AS UNSIGNED) as ActiveFlag, Notes')
             ->orderBy('ID')
             ->get();
 
@@ -73,13 +75,41 @@ class ReportController extends BasePortalController
                 'gift_name'   => $g->Nama,
                 'type'        => $typeLabels[(int) $g->Type] ?? (string) $g->Type,
                 'point_cost'  => (float) $g->Point,
+                'real_cost'   => (float) ($g->RealCost ?? 0),
                 'expire_date' => $g->ExpireDate,
                 'is_active'   => (int) $g->ActiveFlag === 1,
                 'outlets'     => $outletList,
             ];
         })->values();
 
-        return response()->json(['rewards' => $rewards]);
+        return response()->json([
+            'rewards'  => $rewards,
+            'can_edit' => $user->isManagementAll(),
+        ]);
+    }
+
+    public function updateRewardRealCost(Request $request, int $giftId)
+    {
+        $user = $this->currentUser();
+        $this->ensureManagementAll($user);
+
+        $v = $request->validate([
+            'real_cost' => 'required|numeric|min:0',
+        ]);
+
+        if (!Schema::hasColumn('cld_gift', 'RealCost')) {
+            return response()->json(['error' => 'RealCost column is not available in cld_gift.'], 422);
+        }
+
+        $gift = DB::table('cld_gift')->where('ID', $giftId)->first(['ID', 'Nama']);
+        if (!$gift) {
+            return response()->json(['error' => 'Reward not found.'], 404);
+        }
+
+        DB::table('cld_gift')->where('ID', $giftId)->update(['RealCost' => (float) $v['real_cost']]);
+        $this->recordAudit($user, 'UPDATE_REWARD_HPP', 'cld_gift', (string) $giftId, "Updated HPP (RealCost) for {$gift->Nama} to Rp " . number_format((float) $v['real_cost'], 0));
+
+        return response()->json(['message' => "HPP for {$gift->Nama} updated successfully."]);
     }
 
     public function memberReport(Request $request)

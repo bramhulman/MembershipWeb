@@ -54,6 +54,7 @@
                     <div class="ps-2" id="desktopReportsMenu" style="display: none;">
                         <div class="d-flex flex-column gap-1 border-start border-secondary border-opacity-50 ps-2">
                             <button type="button" class="nav-tab-btn btn btn-sm text-start text-amber-300 fw-semibold px-2 py-1 rounded-2" data-tab="loyalty-impact">Loyalty Impact &amp; RFM</button>
+                            <button type="button" class="nav-tab-btn btn btn-sm text-start text-cyan-300 fw-semibold px-2 py-1 rounded-2" data-tab="anomaly-cohort">Anomaly &amp; Cohort</button>
                             <button type="button" class="nav-tab-btn btn btn-sm text-start text-slate-300 px-2 py-1 rounded-2" data-tab="reports" data-report="member_sales_summary">Member Sales Summary</button>
                             <button type="button" class="nav-tab-btn btn btn-sm text-start text-slate-300 px-2 py-1 rounded-2" data-tab="reports" data-report="member_sales_detail">Member Sales Detail</button>
                             <button type="button" class="nav-tab-btn btn btn-sm text-start text-slate-300 px-2 py-1 rounded-2" data-tab="reports" data-report="top_member_spending">Top Member Spending</button>
@@ -149,6 +150,7 @@
                     @if($user->canViewReports())
                         <div class="text-uppercase text-slate-400 fw-semibold px-2 pt-2 pb-1" style="font-size: 11px; letter-spacing: .06em;">Member Reports</div>
                         <button type="button" class="nav-tab-btn btn btn-sm text-start text-amber-300 fw-semibold px-3 py-1 rounded-2" data-tab="loyalty-impact" data-bs-dismiss="offcanvas">Loyalty Impact &amp; RFM</button>
+                        <button type="button" class="nav-tab-btn btn btn-sm text-start text-cyan-300 fw-semibold px-3 py-1 rounded-2" data-tab="anomaly-cohort" data-bs-dismiss="offcanvas">Anomaly &amp; Cohort</button>
                         <button type="button" class="nav-tab-btn btn btn-sm text-start text-slate-300 px-3 py-1 rounded-2" data-tab="reports" data-report="member_sales_summary" data-bs-dismiss="offcanvas">Member Sales Summary</button>
                         <button type="button" class="nav-tab-btn btn btn-sm text-start text-slate-300 px-3 py-1 rounded-2" data-tab="reports" data-report="member_sales_detail" data-bs-dismiss="offcanvas">Member Sales Detail</button>
                         <button type="button" class="nav-tab-btn btn btn-sm text-start text-slate-300 px-3 py-1 rounded-2" data-tab="reports" data-report="top_member_spending" data-bs-dismiss="offcanvas">Top Member Spending</button>

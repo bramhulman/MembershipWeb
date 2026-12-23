@@ -10,7 +10,7 @@ class PortalSchemaManager
 {
     public static function ensureReadyOnce(): void
     {
-        Cache::remember('portal_schema_ready_v4', 3600, function () {
+        Cache::remember('portal_schema_ready_v5', 3600, function () {
             self::syncSchema();
             return true;
         });
@@ -250,6 +250,42 @@ class PortalSchemaManager
             }
         } catch (\Throwable) {
             // Non-blocking if DB user lacks ALTER privilege
+        }
+
+        // 6. cld_gift RealCost (HPP) column for accurate Promo ROI & Budget Guardrails
+        try {
+            if (Schema::hasTable('cld_gift') && !Schema::hasColumn('cld_gift', 'RealCost')) {
+                DB::statement("ALTER TABLE `cld_gift` ADD COLUMN `RealCost` DECIMAL(15,2) NOT NULL DEFAULT 0.00 AFTER `Point`");
+                $changes[] = 'Added RealCost (HPP) column to cld_gift.';
+            }
+        } catch (\Throwable) {
+        }
+
+        // 7. cld_portal_settings table (Budget Guardrails & Anomaly Thresholds)
+        try {
+            if (!Schema::hasTable('cld_portal_settings')) {
+                DB::statement("
+                    CREATE TABLE `cld_portal_settings` (
+                        `setting_key` VARCHAR(60) NOT NULL,
+                        `setting_value` VARCHAR(255) NOT NULL,
+                        `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                        PRIMARY KEY (`setting_key`)
+                    ) ENGINE=InnoDB DEFAULT CHARSET=utf8
+                ");
+                $changes[] = 'Created cld_portal_settings table.';
+            }
+            foreach ([
+                'monthly_budget_pct'          => '3.0',
+                'max_daily_redeem_per_member' => '2',
+                'anomaly_point_threshold'     => '50',
+            ] as $k => $v) {
+                DB::table('cld_portal_settings')->insertOrIgnore([
+                    'setting_key'   => $k,
+                    'setting_value' => $v,
+                    'updated_at'    => now()->format('Y-m-d H:i:s'),
+                ]);
+            }
+        } catch (\Throwable) {
         }
 
         return $changes;

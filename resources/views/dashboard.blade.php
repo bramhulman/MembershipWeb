@@ -115,6 +115,8 @@
                         </div>
                     </div>
 
+                    <div id="exec-budget-banner" class="alert d-none mb-3 small d-flex justify-content-between align-items-center flex-wrap gap-2" role="alert"></div>
+
                     {{-- 4 KPI Cards --}}
                     <div class="row g-3 mb-4">
                         <div class="col-12 col-sm-6 col-xl-3">
@@ -779,6 +781,43 @@
                         </div>
                     </div>
 
+                    <div class="card border-0 shadow-sm mb-3">
+                        <div class="card-header bg-white border-bottom py-2 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                            <span class="small fw-bold"><i class="fa-solid fa-shield-halved text-primary me-1"></i> Promo Budget Guardrails (<span id="bg-month-lbl">MTD</span>)</span>
+                            <span class="badge bg-secondary-subtle text-dark" id="bg-status-badge">Loading...</span>
+                        </div>
+                        <div class="card-body py-3">
+                            <div class="progress mb-2" style="height: 10px;">
+                                <div id="bg-progress-bar" class="progress-bar bg-success" role="progressbar" style="width: 0%;"></div>
+                            </div>
+                            <div class="d-flex justify-content-between small text-muted mb-3 flex-wrap gap-2">
+                                <span id="bg-cost-summary">MTD Promo Cost: Rp 0 / Limit Rp 0</span>
+                                <span id="bg-pct-summary">0% of budget used</span>
+                            </div>
+                            <form id="budget-guardrail-form" class="row g-2 align-items-end">
+                                <div class="col-6 col-md-3">
+                                    <label class="form-label text-xs fw-semibold mb-1">Max Budget (% of Revenue)</label>
+                                    <input type="number" step="0.1" min="0.1" max="50" id="bg-budget-pct" name="monthly_budget_pct" class="form-control form-control-sm" value="3.0">
+                                </div>
+                                <div class="col-6 col-md-3">
+                                    <label class="form-label text-xs fw-semibold mb-1">Max Redeem / Member / Day</label>
+                                    <input type="number" min="1" max="50" id="bg-max-daily" name="max_daily_redeem_per_member" class="form-control form-control-sm" value="2">
+                                </div>
+                                <div class="col-6 col-md-3">
+                                    <label class="form-label text-xs fw-semibold mb-1">Anomaly Threshold (Pts)</label>
+                                    <input type="number" min="1" max="100000" id="bg-anomaly-thresh" name="anomaly_point_threshold" class="form-control form-control-sm" value="50">
+                                </div>
+                                @if($user->isManagementAll())
+                                    <div class="col-6 col-md-3">
+                                        <button type="submit" class="btn btn-sm btn-outline-primary w-100">
+                                            <i class="fa-solid fa-floppy-disk me-1"></i> Save Guardrails
+                                        </button>
+                                    </div>
+                                @endif
+                            </form>
+                        </div>
+                    </div>
+
                     <div class="row g-3 mb-3">
                         <div class="col-12 col-lg-6">
                             <div class="card border-0 shadow-sm h-100">
@@ -842,6 +881,94 @@
                             </table>
                         </div>
                         <div class="d-md-none p-2 d-flex flex-column gap-2" id="loy-rfm-mobile"></div>
+                    </div>
+                </section>
+
+                {{-- ==================== TAB 6C: ANOMALY & RETENTION COHORT ==================== --}}
+                <section id="tab-anomaly-cohort" class="tab-panel d-none">
+                    <div class="card border-0 shadow-sm mb-3">
+                        <div class="card-body">
+                            <div class="row g-2 align-items-end">
+                                <div class="col-6 col-md-3">
+                                    <label class="form-label small fw-semibold">From Date</label>
+                                    <input type="text" id="ac-from" class="form-control form-control-sm js-date-picker" value="{{ now()->subDays(29)->format('Y-m-d') }}">
+                                </div>
+                                <div class="col-6 col-md-3">
+                                    <label class="form-label small fw-semibold">To Date</label>
+                                    <input type="text" id="ac-to" class="form-control form-control-sm js-date-picker" value="{{ now()->format('Y-m-d') }}">
+                                </div>
+                                <div class="col-6 col-md-4">
+                                    <label class="form-label small fw-semibold">Outlet</label>
+                                    <select id="ac-outlet" class="form-select form-select-sm">
+                                        <option value="0">All Accessible Outlets</option>
+                                        @foreach($outlets as $o)
+                                            <option value="{{ $o->ID }}">{{ $o->Nama }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                <div class="col-6 col-md-2">
+                                    <button type="button" class="btn btn-primary btn-sm w-100" onclick="loadAnomalyCohort()">
+                                        <i class="fa-solid fa-magnifying-glass me-1"></i> Analyze
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card border-0 shadow-sm mb-3">
+                        <div class="card-header bg-white border-bottom py-3">
+                            <h2 class="h6 fw-bold mb-0"><i class="fa-solid fa-layer-group text-primary me-2"></i>6-Month Member Retention Cohort</h2>
+                            <div class="small text-muted">Percentage of newly joined members who returned to transact in Month 0, +1, +2, and +3.</div>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-bordered align-middle mb-0 small text-center">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th class="text-start">Join Cohort</th>
+                                        <th>Joined Members</th>
+                                        <th>Month 0 (%)</th>
+                                        <th>Month +1 (%)</th>
+                                        <th>Month +2 (%)</th>
+                                        <th>Month +3 (%)</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="ac-cohort-tbody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-12 col-lg-4">
+                            <div class="card border-0 shadow-sm h-100">
+                                <div class="card-header bg-white border-bottom py-3">
+                                    <h2 class="h6 fw-bold mb-0"><i class="fa-solid fa-user-check text-warning me-2"></i>Staff Adjustment Summary</h2>
+                                </div>
+                                <div class="table-responsive">
+                                    <table class="table table-sm table-hover align-middle mb-0 small">
+                                        <thead class="table-light">
+                                            <tr><th>Staff</th><th class="text-end">Count</th><th class="text-end">Net Pts</th><th class="text-end">Flagged</th></tr>
+                                        </thead>
+                                        <tbody id="ac-staff-tbody"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-12 col-lg-8">
+                            <div class="card border-0 shadow-sm h-100">
+                                <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+                                    <h2 class="h6 fw-bold mb-0"><i class="fa-solid fa-triangle-exclamation text-danger me-2"></i>Point Adjustment Anomalies</h2>
+                                    <span class="badge bg-danger-subtle text-danger" id="ac-thresh-badge">Threshold: 50 pts</span>
+                                </div>
+                                <div class="table-responsive">
+                                    <table class="table table-sm table-hover align-middle mb-0 small">
+                                        <thead class="table-light">
+                                            <tr><th>Date</th><th>Member</th><th>Staff</th><th class="text-end">Points</th><th>Notes / Reason</th><th>Flag</th></tr>
+                                        </thead>
+                                        <tbody id="ac-anomaly-tbody"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </section>
 
@@ -1025,6 +1152,7 @@
                                     <th>Reward Name</th>
                                     <th>Type</th>
                                     <th class="text-end">Point Cost</th>
+                                    <th class="text-end">HPP (Real Cost)</th>
                                     <th>Status</th>
                                     <th>Available Outlets (Stock)</th>
                                 </tr>

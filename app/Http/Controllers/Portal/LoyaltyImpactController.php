@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Portal;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class LoyaltyImpactController extends BasePortalController
 {
@@ -250,6 +251,243 @@ class LoyaltyImpactController extends BasePortalController
             ],
             'rfm_summary' => array_values($segmentsMeta),
             'rfm_members' => $classified,
+        ]);
+    }
+
+    public function budgetGuardrails()
+    {
+        $user = $this->currentUser();
+        $this->ensureStaff($user);
+        $allowedIds = $user->allowedOutletIds();
+        $custId     = (int) ($user->CustID ?: 29);
+        $canRev     = $user->canViewRevenue();
+
+        $settings = Schema::hasTable('cld_portal_settings')
+            ? DB::table('cld_portal_settings')->pluck('setting_value', 'setting_key')->all()
+            : [];
+
+        $budgetPct      = (float) ($settings['monthly_budget_pct'] ?? 3.0);
+        $maxDailyRedeem = (int) ($settings['max_daily_redeem_per_member'] ?? 2);
+        $anomalyThresh  = (float) ($settings['anomaly_point_threshold'] ?? 50);
+
+        $monthStart = now()->startOfMonth()->format('Y-m-d 00:00:00');
+        $monthEnd   = now()->endOfDay()->format('Y-m-d 23:59:59');
+
+        $mtdRevenue = (float) DB::table('cld_salesmaster')
+            ->where('flag', 1)
+            ->whereBetween('TransDate', [$monthStart, $monthEnd])
+            ->when($allowedIds !== null, fn ($q) => $q->whereIn('olId', empty($allowedIds) ? [-1] : $allowedIds))
+            ->sum('Total');
+
+        $rPointValue = (float) (DB::table('cld_pointsetting')
+            ->where('CustID', $custId)
+            ->where('IsActive', 1)
+            ->where('RPointValue', '>', 0)
+            ->max('RPointValue') ?? 1);
+        if ($rPointValue <= 0) {
+            $rPointValue = 1.0;
+        }
+
+        // Redeem point value in current month
+        $mtdRedeemedPts = (float) DB::table('cld_memberpoint as mp')
+            ->leftJoin('cld_outlet as o', 'o.Kode', '=', 'mp.OlNumber')
+            ->where(fn ($q) => $q->where('mp.flag', 4)->orWhere('mp.TrxType', 'REDEEM'))
+            ->whereBetween('mp.TransDate', [$monthStart, $monthEnd])
+            ->when($allowedIds !== null, fn ($q) => $q->whereIn('o.ID', empty($allowedIds) ? [-1] : $allowedIds))
+            ->selectRaw('COALESCE(SUM(ABS(mp.PointGet)), 0) AS pts')
+            ->value('pts');
+
+        $mtdPromoCost = round($mtdRedeemedPts * $rPointValue, 2);
+        // Add RealCost (HPP) from gift redemptions in current month if RealCost column exists
+        if (Schema::hasTable('cld_membergift') && Schema::hasColumn('cld_gift', 'RealCost')) {
+            $giftHpp = (float) DB::table('cld_membergift as mg')
+                ->join('cld_gift as g', 'g.ID', '=', 'mg.GiftID')
+                ->whereBetween('mg.TransDate', [$monthStart, $monthEnd])
+                ->when($allowedIds !== null, fn ($q) => $q->whereIn('mg.OutletID', empty($allowedIds) ? [-1] : $allowedIds))
+                ->selectRaw('COALESCE(SUM(CASE WHEN g.RealCost > 0 THEN g.RealCost ELSE 0 END), 0) AS hpp')
+                ->value('hpp');
+            $mtdPromoCost += $giftHpp;
+        }
+
+        $budgetLimitRp = round($mtdRevenue * ($budgetPct / 100), 2);
+        $budgetUsedPct = $budgetLimitRp > 0 ? round(($mtdPromoCost / $budgetLimitRp) * 100, 1) : 0.0;
+        $alertLevel    = $budgetUsedPct >= 100 ? 'danger' : ($budgetUsedPct >= 80 ? 'warning' : 'ok');
+
+        return response()->json([
+            'can_edit'                    => $user->isManagementAll(),
+            'can_view_revenue'            => $canRev,
+            'monthly_budget_pct'          => $budgetPct,
+            'max_daily_redeem_per_member' => $maxDailyRedeem,
+            'anomaly_point_threshold'     => $anomalyThresh,
+            'mtd_revenue'                 => $canRev ? $mtdRevenue : null,
+            'mtd_promo_cost'              => $canRev ? $mtdPromoCost : null,
+            'budget_limit_rp'             => $canRev ? $budgetLimitRp : null,
+            'budget_used_pct'             => $budgetUsedPct,
+            'alert_level'                 => $alertLevel,
+            'month_label'                 => now()->format('M Y'),
+        ]);
+    }
+
+    public function saveBudgetGuardrails(Request $request)
+    {
+        $user = $this->currentUser();
+        $this->ensureManagementAll($user);
+
+        $v = $request->validate([
+            'monthly_budget_pct'          => 'required|numeric|min:0.1|max:50',
+            'max_daily_redeem_per_member' => 'required|integer|min:1|max:50',
+            'anomaly_point_threshold'     => 'required|numeric|min:1|max:100000',
+        ]);
+
+        if (!Schema::hasTable('cld_portal_settings')) {
+            return response()->json(['error' => 'cld_portal_settings table is not ready.'], 500);
+        }
+
+        foreach ($v as $k => $val) {
+            DB::table('cld_portal_settings')->updateOrInsert(
+                ['setting_key' => $k],
+                ['setting_value' => (string) $val, 'updated_at' => now()->format('Y-m-d H:i:s')]
+            );
+        }
+
+        $this->recordAudit($user, 'SAVE_BUDGET_GUARDRAILS', 'cld_portal_settings', 'guardrails', 'Updated promo budget guardrails & anomaly threshold', $v);
+        return response()->json(['message' => 'Promo budget guardrails saved successfully.']);
+    }
+
+    public function anomalyAndCohort(Request $request)
+    {
+        $user = $this->currentUser();
+        $this->ensureStaff($user);
+        if (!$user->canViewReports()) {
+            abort(403, 'You do not have permission to view reports (rptf restriction).');
+        }
+
+        $dateFrom   = $request->query('date_from', now()->subDays(29)->format('Y-m-d'));
+        $dateTo     = $request->query('date_to', now()->format('Y-m-d'));
+        $outletId   = (int) $request->query('outlet_id', 0);
+        $allowedIds = $user->allowedOutletIds();
+        if ($outletId > 0) {
+            $this->assertOutletAllowed($user, $outletId);
+        }
+
+        $thresh = Schema::hasTable('cld_portal_settings')
+            ? (float) (DB::table('cld_portal_settings')->where('setting_key', 'anomaly_point_threshold')->value('setting_value') ?? 50)
+            : 50.0;
+
+        // 1. Point Adjustment Anomaly Detection
+        $adjRows = DB::table('cld_memberpoint as mp')
+            ->leftJoin('cld_member as m', 'm.Number', '=', 'mp.memberNo')
+            ->leftJoin('cld_outlet as o', 'o.Kode', '=', 'mp.OlNumber')
+            ->where(fn ($q) => $q->where('mp.flag', 0)->orWhere('mp.TrxType', 'ADJUST'))
+            ->whereBetween('mp.TransDate', [$dateFrom . ' 00:00:00', $dateTo . ' 23:59:59'])
+            ->when($allowedIds !== null, fn ($q) => $q->whereIn('o.ID', empty($allowedIds) ? [-1] : $allowedIds))
+            ->when($outletId > 0, fn ($q) => $q->where('o.ID', $outletId))
+            ->select([
+                'mp.TransDate', 'mp.memberNo', 'm.Name as MemberName', 'mp.PointGet',
+                'mp.PointBefore', 'mp.Usr', 'mp.Notes', 'mp.OlName',
+            ])
+            ->orderByDesc('mp.TransDate')
+            ->limit(200)
+            ->get();
+
+        $anomalies = [];
+        $staffStats = [];
+        foreach ($adjRows as $r) {
+            $pts     = (float) $r->PointGet;
+            $absPts  = abs($pts);
+            $notes   = trim((string) $r->Notes);
+            $reasons = [];
+            if ($absPts >= $thresh) {
+                $reasons[] = "Large (>= {$thresh} pts)";
+            }
+            if ($notes === '' || $notes === '-') {
+                $reasons[] = 'Missing Reason/Notes';
+            }
+
+            $usr = trim((string) ($r->Usr ?: 'UNKNOWN'));
+            if (!isset($staffStats[$usr])) {
+                $staffStats[$usr] = ['usr' => $usr, 'count' => 0, 'net_pts' => 0.0, 'max_abs' => 0.0, 'flagged' => 0];
+            }
+            $staffStats[$usr]['count']++;
+            $staffStats[$usr]['net_pts'] += $pts;
+            $staffStats[$usr]['max_abs'] = max($staffStats[$usr]['max_abs'], $absPts);
+            if (!empty($reasons)) {
+                $staffStats[$usr]['flagged']++;
+            }
+
+            $anomalies[] = [
+                'trans_date'   => $r->TransDate,
+                'member_no'    => $r->memberNo,
+                'member_name'  => $r->MemberName ?: '-',
+                'outlet_name'  => $r->OlName ?: '-',
+                'points'       => $pts,
+                'point_before' => (float) $r->PointBefore,
+                'usr'          => $usr,
+                'notes'        => $notes ?: '-',
+                'is_flagged'   => !empty($reasons),
+                'flag_reason'  => implode(' • ', $reasons),
+            ];
+        }
+
+        // 2. Retention Cohort (Last 6 Join Months -> M0, M1, M2, M3)
+        $cohortStart = now()->subMonths(5)->startOfMonth()->format('Y-m-d 00:00:00');
+        $cohortMembers = DB::table('cld_member as m')
+            ->where('m.IsDeleted', 0)
+            ->where('m.JoinDate', '>=', $cohortStart)
+            ->when($allowedIds !== null, fn ($q) => $q->whereIn('m.OutletID', empty($allowedIds) ? [-1] : $allowedIds))
+            ->when($outletId > 0, fn ($q) => $q->where('m.OutletID', $outletId))
+            ->selectRaw("m.Number, DATE_FORMAT(m.JoinDate, '%Y-%m') AS join_ym")
+            ->get();
+
+        $salesMonths = DB::table('cld_salesmaster as sm')
+            ->where('sm.flag', 1)
+            ->where('sm.TransDate', '>=', $cohortStart)
+            ->whereRaw("COALESCE(NULLIF(TRIM(sm.MemberNo), ''), '') != ''")
+            ->when($allowedIds !== null, fn ($q) => $q->whereIn('sm.olId', empty($allowedIds) ? [-1] : $allowedIds))
+            ->when($outletId > 0, fn ($q) => $q->where('sm.olId', $outletId))
+            ->selectRaw("DISTINCT sm.MemberNo, DATE_FORMAT(sm.TransDate, '%Y-%m') AS trx_ym")
+            ->get()
+            ->groupBy('MemberNo');
+
+        $cohorts = [];
+        for ($i = 5; $i >= 0; $i--) {
+            $ym = now()->subMonths($i)->format('Y-m');
+            $cohorts[$ym] = ['cohort' => $ym, 'size' => 0, 'm0' => 0, 'm1' => 0, 'm2' => 0, 'm3' => 0];
+        }
+
+        foreach ($cohortMembers as $cm) {
+            $ym = $cm->join_ym;
+            if (!isset($cohorts[$ym])) {
+                continue;
+            }
+            $cohorts[$ym]['size']++;
+            $mTrx = ($salesMonths[$cm->Number] ?? collect())->pluck('trx_ym')->flip()->all();
+            $base = \Carbon\Carbon::createFromFormat('Y-m', $ym)->startOfMonth();
+            foreach ([0 => 'm0', 1 => 'm1', 2 => 'm2', 3 => 'm3'] as $offset => $key) {
+                $targetYm = $base->copy()->addMonths($offset)->format('Y-m');
+                if (isset($mTrx[$targetYm])) {
+                    $cohorts[$ym][$key]++;
+                }
+            }
+        }
+
+        $cohortRows = array_map(function ($c) {
+            $sz = $c['size'];
+            return [
+                'cohort' => $c['cohort'],
+                'size'   => $sz,
+                'm0_pct' => $sz > 0 ? round(($c['m0'] / $sz) * 100, 1) : 0.0,
+                'm1_pct' => $sz > 0 ? round(($c['m1'] / $sz) * 100, 1) : 0.0,
+                'm2_pct' => $sz > 0 ? round(($c['m2'] / $sz) * 100, 1) : 0.0,
+                'm3_pct' => $sz > 0 ? round(($c['m3'] / $sz) * 100, 1) : 0.0,
+            ];
+        }, array_values($cohorts));
+
+        return response()->json([
+            'threshold'   => $thresh,
+            'anomalies'   => $anomalies,
+            'staff_stats' => array_values($staffStats),
+            'cohorts'     => $cohortRows,
         ]);
     }
 }

@@ -117,6 +117,17 @@ Pada seluruh tabel utama (**Active & Historical Point Rules**, **Members**, dan 
 - **Welcome Email & Unsubscribe Promo (Kepatuhan UU PDP)**:
   - Setiap member baru yang mendaftar (lewat QR `/join` maupun input staf di menu **Members**) otomatis menerima **Welcome Email** berisi nomor member, info welcome bonus (jika ada), dan link login Portal Member via OTP Email.
   - Setiap Email Promo dan Pengingat Poin Kedaluwarsa menyertakan link **Unsubscribe** bertanda tangan digital (`/promo/unsubscribe/{member}`). Jika member mengklik Unsubscribe (`promo_opt_in = 0`), sistem otomatis menghentikan pengiriman email promosi kepada member tersebut (login OTP Email tetap berjalan).
+- **Pagar Pengaman Anggaran Promo (*Budget Guardrails*) & Cara Menentukan Cost Dasar Promosi**:
+  - **Rumus Biaya Promosi Bulanan (MTD):**
+    `Total Promo Cost = (Poin Diredeem × RPointValue) + SUM(HPP / RealCost Voucher Reward yang Ditukar)`
+  - **Cara Manajemen Menentukan Batas Anggaran (`monthly_budget_pct`):**
+    1. Tentukan **Gross Margin rata-rata** usaha (misal F&B: 60%–65%).
+    2. Sisihkan porsi anggaran marketing/loyalitas yang aman dari omzet (umumnya **2% – 5% dari omzet bulanan**, default sistem **3.0%**).
+    3. Isi **HPP (`RealCost`)** pada setiap reward di menu **Rewards** (ikon pensil pada kolom *HPP (Real Cost)*) agar biaya yang dihitung adalah **modal riil** (misal menu jual Rp 50.000, HPP Rp 18.000 → cost = Rp 18.000, bukan Rp 50.000).
+    4. Sistem memberi peringatan **Warning (Kuning)** saat biaya promo mencapai **80%** batas anggaran dan **Limit Exceeded (Merah)** saat mencapai **100%**.
+- **Laporan Anomali Poin & Kohort Retensi** *(di menu Member Reports → Anomaly & Cohort)*:
+  - **6-Month Retention Cohort:** Mengukur % member baru tiap bulan bergabung yang kembali bertransaksi di Bulan ke-0, +1, +2, dan +3.
+  - **Point Adjustment Anomalies:** Menyorot transaksi *adjust* manual dengan nominal ≥ batas ambang (`anomaly_point_threshold`, default `50` pts) atau yang tidak memiliki catatan alasan, beserta rekap per staf.
 - **Outlets & Brands**: Daftar brand dan outlet yang dapat diakses oleh akun Anda (*View Only*).
 - **Rewards**: Katalog hadiah/voucher (`cld_gift`) beserta stok yang tersedia di masing-masing outlet yang Anda akses.
 - **Member Reports** (9 Laporan Standar DreamPos):

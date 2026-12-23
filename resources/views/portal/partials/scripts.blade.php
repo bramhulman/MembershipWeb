@@ -74,6 +74,7 @@ const TAB_TITLES = {
     'rewards': 'Rewards & Outlet Availability',
     'reports': 'Member Transaction Report',
     'loyalty-impact': 'Loyalty Impact & RFM Report',
+    'anomaly-cohort': 'Point Anomaly & Retention Cohort',
     'users': 'Branch Users & Access Control',
     'audit': 'Portal Activity Audit Log',
     'errors': 'System Error Logs',
@@ -114,6 +115,7 @@ $('.nav-tab-btn').on('click', function () {
     if (tab === 'rewards') loadRewards();
     if (tab === 'reports') loadReport();
     if (tab === 'loyalty-impact') loadLoyaltyImpact();
+    if (tab === 'anomaly-cohort') loadAnomalyCohort();
     if (tab === 'users') loadUsers();
     if (tab === 'audit') loadAuditLogs();
     if (tab === 'errors') loadErrorLogs();
@@ -589,19 +591,34 @@ function exportOutletsXlsx() {
 // ==================== 4. REWARDS ====================
 function loadRewards() {
     $.get('/portal-api/rewards-matrix').done(res => {
+        const canEdit = !!res.can_edit;
         const rows = (res.rewards || []).map(r => {
             const outlets = (r.outlets || []).map(o => `<span class="badge bg-light text-dark border me-1 mb-1">${esc(o.outlet_name)} (${o.qty})</span>`).join('');
+            const hppBtn = canEdit
+                ? ` <button type="button" class="btn btn-xs btn-link p-0 ms-1" onclick="editRewardRealCost(${r.gift_id}, ${Number(r.real_cost || 0)}, '${esc(r.gift_name)}')" title="Edit HPP"><i class="fa-solid fa-pen"></i></button>`
+                : '';
             return `<tr>
                 <td>${esc(r.gift_code)}</td>
                 <td class="fw-semibold">${esc(r.gift_name)}</td>
                 <td>${esc(r.type)}</td>
                 <td class="text-end fw-bold text-primary">${fmtNum(r.point_cost)}</td>
+                <td class="text-end">Rp ${fmtNum(r.real_cost || 0)}${hppBtn}</td>
                 <td>${r.is_active ? '<span class="badge bg-success-subtle text-success">Active</span>' : '<span class="badge bg-secondary-subtle text-secondary">Inactive</span>'}</td>
                 <td>${outlets || '<span class="text-muted">No stock in accessible outlets</span>'}</td>
             </tr>`;
         }).join('');
-        $('#rewards-tbody').html(rows || '<tr><td colspan="6" class="text-center text-muted py-4">No rewards found.</td></tr>');
+        $('#rewards-tbody').html(rows || '<tr><td colspan="7" class="text-center text-muted py-4">No rewards found.</td></tr>');
     });
+}
+
+function editRewardRealCost(giftId, currentCost, name) {
+    const val = prompt(`Enter HPP / Real Cost (Rp) for "${name}":`, currentCost);
+    if (val === null) return;
+    const num = Number(val);
+    if (Number.isNaN(num) || num < 0) return showAlert('Invalid HPP amount.', 'danger');
+    $.post(`/portal-api/rewards/${giftId}/real-cost`, { real_cost: num })
+        .done(res => { showAlert(res.message); loadRewards(); })
+        .fail(xhr => showAlert(xhr.responseJSON?.error || 'Failed to update HPP.', 'danger'));
 }
 
 // ==================== 5. MEMBER REPORTS (DreamPos-WebReport) ====================
@@ -1139,6 +1156,7 @@ function loadExecutiveDashboard() {
         const liab = res.point_liability || {};
         $('#liab-total-pts').text(fmtNum(liab.total_points) + ' pts');
         loadExpiringPreview();
+        loadBudgetGuardrails();
         $('#liab-est-rp').text(cachedExecCanRev ? ('Rp ' + fmtNum(liab.estimated_rp)) : 'Restricted');
         $('#liab-rval-note').text(cachedExecCanRev ? (`Based on Rp ${fmtNum(liab.redeem_value)} / pt`) : 'Revenue restricted (rptPriv=0)');
 
@@ -1303,6 +1321,7 @@ function setLoyaltyQuickRange(days) {
 
 function loadLoyaltyImpact(segment = null) {
     if (segment !== null) activeLoySegment = segment;
+    loadBudgetGuardrails();
     $.get('/portal-api/reports/loyalty-impact', {
         date_from: $('#loy-from').val(),
         date_to: $('#loy-to').val(),
@@ -1441,6 +1460,82 @@ function loadExpiringPreview() {
         .done(res => {
             $('#liab-expiring-count').text(`${fmtNum(res.count || 0)} eligible members`);
         });
+}
+
+function loadBudgetGuardrails() {
+    $.get('/portal-api/budget-guardrails').done(res => {
+        const canRev = res.can_view_revenue !== false;
+        $('#bg-month-lbl').text(res.month_label || 'MTD');
+        $('#bg-budget-pct').val(res.monthly_budget_pct ?? 3);
+        $('#bg-max-daily').val(res.max_daily_redeem_per_member ?? 2);
+        $('#bg-anomaly-thresh').val(res.anomaly_point_threshold ?? 50);
+        $('#budget-guardrail-form input').prop('disabled', !res.can_edit);
+
+        const pct = Math.min(100, Number(res.budget_used_pct || 0));
+        const lvl = res.alert_level || 'ok';
+        const barCls = lvl === 'danger' ? 'bg-danger' : (lvl === 'warning' ? 'bg-warning' : 'bg-success');
+        $('#bg-progress-bar').removeClass('bg-success bg-warning bg-danger').addClass(barCls).css('width', pct + '%');
+        $('#bg-status-badge').removeClass('bg-success-subtle bg-warning-subtle bg-danger-subtle text-success text-dark text-danger')
+            .addClass(lvl === 'danger' ? 'bg-danger-subtle text-danger' : (lvl === 'warning' ? 'bg-warning-subtle text-dark' : 'bg-success-subtle text-success'))
+            .text(lvl === 'danger' ? 'LIMIT EXCEEDED (>=100%)' : (lvl === 'warning' ? 'WARNING (>=80%)' : 'HEALTHY (<80%)'));
+
+        $('#bg-cost-summary').text(canRev ? `MTD Promo Cost: Rp ${fmtNum(res.mtd_promo_cost)} / Limit Rp ${fmtNum(res.budget_limit_rp)}` : 'Revenue hidden');
+        $('#bg-pct-summary').text(`${res.budget_used_pct ?? 0}% of budget used`);
+
+        const banner = $('#exec-budget-banner');
+        if (lvl === 'warning' || lvl === 'danger') {
+            banner.removeClass('d-none alert-warning alert-danger')
+                .addClass(lvl === 'danger' ? 'alert-danger' : 'alert-warning')
+                .html(`<span><i class="fa-solid fa-triangle-exclamation me-2"></i><strong>Promo Budget Guardrail ${lvl === 'danger' ? 'Reached 100%' : 'Warning (>=80%)'}:</strong> MTD promo cost has reached <strong>${res.budget_used_pct}%</strong> of monthly budget (${res.monthly_budget_pct}% of revenue).</span>`);
+        } else {
+            banner.addClass('d-none');
+        }
+    });
+}
+
+$('#budget-guardrail-form').on('submit', function (e) {
+    e.preventDefault();
+    $.post('/portal-api/budget-guardrails', $(this).serialize())
+        .done(res => { showAlert(res.message); loadBudgetGuardrails(); })
+        .fail(xhr => showAlert(xhr.responseJSON?.error || xhr.responseJSON?.message || 'Failed to save guardrails.', 'danger'));
+});
+
+function loadAnomalyCohort() {
+    $.get('/portal-api/reports/anomaly-cohort', {
+        date_from: $('#ac-from').val(),
+        date_to: $('#ac-to').val(),
+        outlet_id: $('#ac-outlet').val()
+    }).done(res => {
+        $('#ac-thresh-badge').text(`Threshold: >= ${fmtNum(res.threshold || 50)} pts or Missing Notes`);
+        const cellBadge = v => {
+            const cls = v >= 40 ? 'bg-success-subtle text-success' : (v >= 20 ? 'bg-info-subtle text-dark' : 'bg-light text-muted');
+            return `<span class="badge ${cls}">${v}%</span>`;
+        };
+        $('#ac-cohort-tbody').html((res.cohorts || []).map(c => `<tr>
+            <td class="text-start fw-semibold">${esc(c.cohort)}</td>
+            <td class="fw-bold">${fmtNum(c.size)}</td>
+            <td>${cellBadge(c.m0_pct)}</td>
+            <td>${cellBadge(c.m1_pct)}</td>
+            <td>${cellBadge(c.m2_pct)}</td>
+            <td>${cellBadge(c.m3_pct)}</td>
+        </tr>`).join('') || '<tr><td colspan="6" class="text-center text-muted py-3">No cohort data.</td></tr>');
+
+        $('#ac-staff-tbody').html((res.staff_stats || []).map(s => `<tr>
+            <td class="fw-semibold">${esc(s.usr)}</td>
+            <td class="text-end">${fmtNum(s.count)}</td>
+            <td class="text-end fw-bold">${fmtNum(s.net_pts)}</td>
+            <td class="text-end">${s.flagged > 0 ? `<span class="badge bg-danger-subtle text-danger">${s.flagged}</span>` : '0'}</td>
+        </tr>`).join('') || '<tr><td colspan="4" class="text-center text-muted py-3">No adjustments in period.</td></tr>');
+
+        $('#ac-anomaly-tbody').html((res.anomalies || []).map(a => `<tr class="${a.is_flagged ? 'table-warning' : ''}">
+            <td class="text-nowrap">${esc(a.trans_date)}</td>
+            <td><div class="fw-semibold">${esc(a.member_name)}</div><div class="text-xs text-muted">${esc(a.member_no)}</div></td>
+            <td>${esc(a.usr)}</td>
+            <td class="text-end fw-bold ${a.points >= 0 ? 'text-success' : 'text-danger'}">${fmtNum(a.points)}</td>
+            <td>${esc(a.notes)}</td>
+            <td>${a.is_flagged ? `<span class="badge bg-danger">${esc(a.flag_reason)}</span>` : '<span class="badge bg-success-subtle text-success">Normal</span>'}</td>
+        </tr>`).join('') || '<tr><td colspan="6" class="text-center text-muted py-4">No point adjustments in selected period.</td></tr>');
+    }).fail(xhr => showAlert(xhr.responseJSON?.message || 'Failed to load anomaly & cohort report.', 'danger'));
 }
 
 function loadAuditLogs() {
