@@ -73,6 +73,7 @@ const TAB_TITLES = {
     'outlets': 'Outlets & Brands',
     'rewards': 'Rewards & Outlet Availability',
     'reports': 'Member Transaction Report',
+    'loyalty-impact': 'Loyalty Impact & RFM Report',
     'users': 'Branch Users & Access Control',
     'audit': 'Portal Activity Audit Log',
     'errors': 'System Error Logs',
@@ -112,6 +113,7 @@ $('.nav-tab-btn').on('click', function () {
     if (tab === 'outlets') loadOutlets();
     if (tab === 'rewards') loadRewards();
     if (tab === 'reports') loadReport();
+    if (tab === 'loyalty-impact') loadLoyaltyImpact();
     if (tab === 'users') loadUsers();
     if (tab === 'audit') loadAuditLogs();
     if (tab === 'errors') loadErrorLogs();
@@ -1284,6 +1286,142 @@ $('#promo-email-form').on('submit', function (e) {
         .done(res => { bootstrap.Modal.getInstance(document.getElementById('promoEmailModal')).hide(); showAlert(res.message); })
         .fail(xhr => showAlert(xhr.responseJSON?.error || xhr.responseJSON?.message || 'Failed to send email.', 'danger'));
 });
+
+let loyCompChart = null;
+let loyRfmChart = null;
+let activeLoySegment = 'ALL';
+
+function setLoyaltyQuickRange(days) {
+    const to = new Date();
+    const from = new Date();
+    from.setDate(to.getDate() - (days - 1));
+    setPickerDate('#loy-from', from.toISOString().slice(0, 10));
+    setPickerDate('#loy-to', to.toISOString().slice(0, 10));
+    loadLoyaltyImpact();
+}
+
+function loadLoyaltyImpact(segment = null) {
+    if (segment !== null) activeLoySegment = segment;
+    $.get('/portal-api/reports/loyalty-impact', {
+        date_from: $('#loy-from').val(),
+        date_to: $('#loy-to').val(),
+        brand_id: $('#loy-brand').val(),
+        outlet_id: $('#loy-outlet').val(),
+        segment: activeLoySegment
+    }).done(res => {
+        const canRev = res.can_view_revenue !== false;
+        const c = res.comparison || {};
+        const ret = res.retention || {};
+        const roi = res.roi_liability || {};
+        const rp = v => canRev ? ('Rp ' + fmtNum(v)) : 'Restricted';
+
+        $('#loy-kpi-share').text((c.member_share_pct ?? 0) + '%');
+        $('#loy-kpi-share-sub').text(`${fmtNum(c.member_trx)} Member vs ${fmtNum(c.non_member_trx)} Non-Member trx`);
+
+        const lift = Number(c.aov_lift_pct ?? 0);
+        $('#loy-kpi-lift').text(canRev ? ((lift >= 0 ? '+' : '') + lift + '%') : 'Restricted');
+        $('#loy-kpi-lift-sub').text(canRev ? `${rp(c.member_aov)} vs ${rp(c.non_member_aov)}` : 'Revenue hidden');
+
+        $('#loy-kpi-repeat').text((ret.repeat_visit_rate_pct ?? 0) + '%');
+        $('#loy-kpi-repeat-sub').text(`${fmtNum(ret.repeat_members)} repeat / ${fmtNum(ret.active_members)} active (${ret.avg_visits_per_member ?? 0}x avg)`);
+
+        $('#loy-kpi-roi').text(canRev ? ((roi.promo_cost_pct_member_rev ?? 0) + '% of Rev') : 'Restricted');
+        $('#loy-kpi-roi-sub').text(`Liability: ${canRev ? rp(roi.estimated_liability_rp) : fmtNum(roi.total_points_outstanding) + ' pts'}`);
+
+        $('#loy-comp-tbody').html(`
+            <tr>
+                <td class="fw-semibold text-primary">Member</td>
+                <td class="text-end">${fmtNum(c.member_trx)}</td>
+                <td class="text-end fw-bold">${rp(c.member_revenue)}</td>
+                <td class="text-end">${rp(c.member_aov)}</td>
+            </tr>
+            <tr>
+                <td class="fw-semibold text-secondary">Non-Member</td>
+                <td class="text-end">${fmtNum(c.non_member_trx)}</td>
+                <td class="text-end fw-bold">${rp(c.non_member_revenue)}</td>
+                <td class="text-end">${rp(c.non_member_aov)}</td>
+            </tr>
+        `);
+
+        $('#loy-redeemed-pts').text(`${fmtNum(roi.redeemed_points)} pts (${fmtNum(roi.redeemer_count)} members)`);
+        $('#loy-redeemed-rp').text(rp(roi.redeemed_value_rp));
+        $('#loy-redeemer-rev').text(rp(roi.revenue_from_redeemers));
+        $('#loy-liab-rp').text(`${rp(roi.estimated_liability_rp)} (${fmtNum(roi.total_points_outstanding)} pts)`);
+
+        const segs = res.rfm_summary || [];
+        const pills = [`<button type="button" class="btn btn-sm ${activeLoySegment === 'ALL' ? 'btn-primary' : 'btn-outline-secondary'}" onclick="loadLoyaltyImpact('ALL')">All</button>`]
+            .concat(segs.map(s => `<button type="button" class="btn btn-sm ${activeLoySegment === s.label ? 'btn-' + s.color : 'btn-outline-' + s.color}" onclick="loadLoyaltyImpact('${esc(s.label)}')" title="${esc(s.desc)}">${esc(s.label)} <span class="badge bg-white text-dark ms-1">${s.count}</span></button>`));
+        $('#loy-rfm-pills').html(pills.join(''));
+
+        const colorMap = { Champions: 'success', Loyal: 'primary', Potential: 'info', New: 'secondary', 'At Risk': 'warning', Dormant: 'danger' };
+        const members = res.rfm_members || [];
+        $('#loy-rfm-tbody').html(members.map(m => {
+            const col = colorMap[m.segment] || 'secondary';
+            const mailBtn = m.email
+                ? `<button type="button" class="btn btn-sm btn-outline-primary" onclick="openPromoEmailModal('${esc(m.email)}','${esc(m.name)}')" title="Send Promo Email"><i class="fa-solid fa-envelope"></i></button>`
+                : '<span class="text-muted text-xs">No email</span>';
+            return `<tr>
+                <td><div class="fw-semibold">${esc(m.name)}</div><div class="text-xs text-muted">${esc(m.member_no)} &bull; ${esc(m.mobile_no || '-')}</div></td>
+                <td><div>${esc(m.outlet_name || '-')}</div><div class="text-xs text-muted">${esc(m.tier_name || '-')}</div></td>
+                <td><span class="badge bg-${col}-subtle text-${col === 'warning' ? 'dark' : col}">${esc(m.segment)}</span></td>
+                <td class="text-end">${m.recency_days}d ago</td>
+                <td class="text-end fw-semibold">${fmtNum(m.visits)}x</td>
+                <td class="text-end fw-bold">${rp(m.total_spend)}</td>
+                <td class="text-end text-primary fw-bold">${fmtNum(m.points)}</td>
+                <td class="text-end">${mailBtn}</td>
+            </tr>`;
+        }).join('') || '<tr><td colspan="8" class="text-center text-muted py-4">No members in this segment.</td></tr>');
+
+        $('#loy-rfm-mobile').html(members.map(m => {
+            const col = colorMap[m.segment] || 'secondary';
+            const mailBtn = m.email
+                ? `<button type="button" class="btn btn-sm btn-outline-primary" onclick="openPromoEmailModal('${esc(m.email)}','${esc(m.name)}')"><i class="fa-solid fa-envelope me-1"></i>Email</button>`
+                : '';
+            return `<div class="border rounded-3 p-3 bg-white shadow-xs">
+                <div class="d-flex justify-content-between align-items-start gap-2">
+                    <div><div class="fw-bold">${esc(m.name)}</div><div class="text-xs text-muted">${esc(m.member_no)} &bull; ${esc(m.outlet_name || '-')}</div></div>
+                    <span class="badge bg-${col}-subtle text-${col === 'warning' ? 'dark' : col}">${esc(m.segment)}</span>
+                </div>
+                <div class="d-flex justify-content-between align-items-center mt-2 pt-2 border-top small">
+                    <span>${fmtNum(m.visits)}x visits &bull; ${m.recency_days}d ago &bull; <strong>${fmtNum(m.points)} pts</strong></span>
+                    ${mailBtn}
+                </div>
+            </div>`;
+        }).join('') || '<div class="text-center text-muted py-4 small">No members in this segment.</div>');
+
+        if (typeof Chart !== 'undefined') {
+            if (loyCompChart) loyCompChart.destroy();
+            loyCompChart = new Chart(document.getElementById('loyCompChart'), {
+                type: 'bar',
+                data: {
+                    labels: ['Member', 'Non-Member'],
+                    datasets: [{
+                        label: canRev ? 'Revenue (Rp)' : 'Transactions',
+                        data: canRev ? [c.member_revenue || 0, c.non_member_revenue || 0] : [c.member_trx || 0, c.non_member_trx || 0],
+                        backgroundColor: ['#2563eb', '#94a3b8'],
+                        borderRadius: 6
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+            });
+
+            if (loyRfmChart) loyRfmChart.destroy();
+            loyRfmChart = new Chart(document.getElementById('loyRfmChart'), {
+                type: 'bar',
+                data: {
+                    labels: segs.map(s => s.label),
+                    datasets: [{
+                        label: 'Members',
+                        data: segs.map(s => s.count),
+                        backgroundColor: ['#16a34a', '#2563eb', '#0ea5e9', '#64748b', '#f59e0b', '#ef4444'],
+                        borderRadius: 5
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+            });
+        }
+    }).fail(xhr => showAlert(xhr.responseJSON?.message || 'Failed to load Loyalty Impact report.', 'danger'));
+}
 
 function loadAuditLogs() {
     if (!IS_MGMT_ALL) return;

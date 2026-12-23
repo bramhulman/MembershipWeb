@@ -4,6 +4,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\PublicJoinController;
 use App\Http\Controllers\Portal\AdminPortalController;
 use App\Http\Controllers\Portal\ExecutiveDashboardController;
+use App\Http\Controllers\Portal\LoyaltyImpactController;
 use App\Http\Controllers\Portal\MemberController;
 use App\Http\Controllers\Portal\MemberTierController;
 use App\Http\Controllers\Portal\PointRuleController;
@@ -55,6 +56,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/rewards-matrix', [ReportController::class, 'rewardsMatrix']);
         Route::get('/reports/member-transactions', [ReportController::class, 'memberReport']);
         Route::get('/reports/export-xlsx', [ReportController::class, 'exportReportXlsx']);
+        Route::get('/reports/loyalty-impact', [LoyaltyImpactController::class, 'index']);
 
         // Branch Users, Branding, Audit & Error Logs (Management All Only)
         Route::get('/users', [AdminPortalController::class, 'listBranchUsers']);

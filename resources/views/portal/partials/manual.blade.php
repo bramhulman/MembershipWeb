@@ -63,7 +63,7 @@
                         <ul class="mb-0 ps-3 d-flex flex-column gap-2">
                             <li><strong>Member Tier &amp; Members</strong>: Full CRUD access with automatic phone normalization (<code>628</code> &rarr; <code>08</code>), duplicate phone/email protection, and optional Birth Date. Use the <strong>Paper Plane icon</strong> at the cashier to send a pre-tagged registration link to a customer's email, or the <strong>QR icon</strong> to generate a self-registration QR poster (<code>/join?outlet=...</code>).</li>
                             <li><strong>Outlets &amp; Brands</strong>: Click a Brand on the left to filter outlets; click any outlet row for full address/phone details, or export to CSV/Excel.</li>
-                            <li><strong>9 Member Reports</strong>: Open <em>Member Reports</em> in the sidebar, filter by Date, Brand, Outlet, or Member No, and export to CSV, Excel (.xlsx), or Print.</li>
+                            <li><strong>Loyalty Impact &amp; RFM + 9 Member Reports</strong>: Open <em>Member Reports</em> in the sidebar. Use <strong>Loyalty Impact &amp; RFM</strong> to compare Member vs Non-Member revenue &amp; AOV Lift, Repeat Visit Rate, Promo ROI &amp; Point Liability, and send targeted Promo Emails by RFM segment (<em>Champions</em> to <em>Dormant</em>).</li>
                         </ul>
                     </div>
                 </div>

@@ -106,6 +106,11 @@ Pada seluruh tabel utama (**Active & Historical Point Rules**, **Members**, dan 
 ---
 
 ## 5. Fitur Lainnya
+- **Loyalty Impact & RFM Report** *(di menu Member Reports → Loyalty Impact & RFM)*:
+  - **Member vs Non-Member (Sales Lift):** Membandingkan kontribusi omzet, jumlah transaksi, serta kenaikan rata-rata nilai struk (**AOV Lift**) member dibanding non-member.
+  - **Repeat Visit Rate:** Mengukur persentase member aktif yang kembali bertransaksi ≥ 2x pada periode terpilih.
+  - **Promo ROI & Point Liability:** Menampilkan nilai poin yang ditukar (redeem) vs omzet dari member yang me-redeem, rasio biaya promo terhadap omzet member, serta estimasi kewajiban rupiah atas poin beredar.
+  - **Segmentasi RFM + Promo Email:** Mengelompokkan member (*Champions, Loyal, Potential, New, At Risk, Dormant*) lengkap dengan filter segmen dan tombol kirim **Promo Email** 1-klik.
 - **Outlets & Brands**: Daftar brand dan outlet yang dapat diakses oleh akun Anda (*View Only*).
 - **Rewards**: Katalog hadiah/voucher (`cld_gift`) beserta stok yang tersedia di masing-masing outlet yang Anda akses.
 - **Member Reports** (9 Laporan Standar DreamPos):

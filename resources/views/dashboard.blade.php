@@ -687,6 +687,153 @@
                     </div>
                 </section>
 
+                {{-- ==================== TAB 6B: LOYALTY IMPACT & RFM REPORT ==================== --}}
+                <section id="tab-loyalty-impact" class="tab-panel d-none">
+                    <div class="card border-0 shadow-sm mb-3">
+                        <div class="card-body">
+                            <div class="row g-2 align-items-end">
+                                <div class="col-6 col-md-2">
+                                    <label class="form-label small fw-semibold">From Date</label>
+                                    <input type="text" id="loy-from" class="form-control form-control-sm js-date-picker" value="{{ now()->subDays(29)->format('Y-m-d') }}">
+                                </div>
+                                <div class="col-6 col-md-2">
+                                    <label class="form-label small fw-semibold">To Date</label>
+                                    <input type="text" id="loy-to" class="form-control form-control-sm js-date-picker" value="{{ now()->format('Y-m-d') }}">
+                                </div>
+                                <div class="col-6 col-md-2">
+                                    <label class="form-label small fw-semibold">Brand</label>
+                                    <select id="loy-brand" class="form-select form-select-sm">
+                                        <option value="0">All Brands</option>
+                                        @foreach($brands as $b)
+                                            <option value="{{ $b->ID }}">{{ $b->Name }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                <div class="col-6 col-md-3">
+                                    <label class="form-label small fw-semibold">Outlet</label>
+                                    <select id="loy-outlet" class="form-select form-select-sm">
+                                        <option value="0">All Accessible Outlets</option>
+                                        @foreach($outlets as $o)
+                                            <option value="{{ $o->ID }}">{{ $o->Nama }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                <div class="col-12 col-md-3 d-flex flex-wrap gap-1 justify-content-md-end">
+                                    <button type="button" class="btn btn-primary btn-sm flex-grow-1" onclick="loadLoyaltyImpact()">
+                                        <i class="fa-solid fa-arrows-rotate me-1"></i> Apply
+                                    </button>
+                                    <button type="button" class="btn btn-outline-secondary btn-sm" onclick="setLoyaltyQuickRange(30)">30D</button>
+                                    <button type="button" class="btn btn-outline-secondary btn-sm" onclick="setLoyaltyQuickRange(90)">90D</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-12 col-sm-6 col-xl-3">
+                            <div class="card border-0 shadow-sm h-100 border-start border-4 border-primary">
+                                <div class="card-body">
+                                    <div class="text-xs text-muted text-uppercase fw-semibold">Member Revenue Share</div>
+                                    <div class="h4 fw-bold text-primary my-1" id="loy-kpi-share">0%</div>
+                                    <div class="small text-muted" id="loy-kpi-share-sub">Member vs Non-Member</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-12 col-sm-6 col-xl-3">
+                            <div class="card border-0 shadow-sm h-100 border-start border-4 border-success">
+                                <div class="card-body">
+                                    <div class="text-xs text-muted text-uppercase fw-semibold">Member AOV Lift</div>
+                                    <div class="h4 fw-bold text-success my-1" id="loy-kpi-lift">0%</div>
+                                    <div class="small text-muted" id="loy-kpi-lift-sub">Avg receipt comparison</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-12 col-sm-6 col-xl-3">
+                            <div class="card border-0 shadow-sm h-100 border-start border-4 border-info">
+                                <div class="card-body">
+                                    <div class="text-xs text-muted text-uppercase fw-semibold">Repeat Visit Rate</div>
+                                    <div class="h4 fw-bold text-info my-1" id="loy-kpi-repeat">0%</div>
+                                    <div class="small text-muted" id="loy-kpi-repeat-sub">0 repeat / 0 active</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-12 col-sm-6 col-xl-3">
+                            <div class="card border-0 shadow-sm h-100 border-start border-4 border-warning">
+                                <div class="card-body">
+                                    <div class="text-xs text-muted text-uppercase fw-semibold">Promo Cost &amp; Liability</div>
+                                    <div class="h4 fw-bold text-warning my-1" id="loy-kpi-roi">0%</div>
+                                    <div class="small text-muted" id="loy-kpi-roi-sub">Liability: Rp 0</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-12 col-lg-6">
+                            <div class="card border-0 shadow-sm h-100">
+                                <div class="card-header bg-white border-bottom py-3">
+                                    <h2 class="h6 fw-bold mb-0"><i class="fa-solid fa-scale-balanced text-primary me-2"></i>Member vs Non-Member Performance</h2>
+                                </div>
+                                <div class="card-body">
+                                    <div class="table-responsive mb-3">
+                                        <table class="table table-sm table-bordered small mb-0">
+                                            <thead class="table-light">
+                                                <tr><th>Segment</th><th class="text-end">Transactions</th><th class="text-end">Revenue (Rp)</th><th class="text-end">Avg Ticket (AOV)</th></tr>
+                                            </thead>
+                                            <tbody id="loy-comp-tbody"></tbody>
+                                        </table>
+                                    </div>
+                                    <div style="height: 190px;"><canvas id="loyCompChart"></canvas></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-12 col-lg-6">
+                            <div class="card border-0 shadow-sm h-100">
+                                <div class="card-header bg-white border-bottom py-3">
+                                    <h2 class="h6 fw-bold mb-0"><i class="fa-solid fa-coins text-warning me-2"></i>Promo ROI &amp; Point Liability</h2>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row g-2 mb-3 small">
+                                        <div class="col-6"><div class="p-2 border rounded-3 bg-slate-50"><div class="text-muted text-xs">Redeemed in Period</div><div class="fw-bold" id="loy-redeemed-pts">0 pts</div></div></div>
+                                        <div class="col-6"><div class="p-2 border rounded-3 bg-slate-50"><div class="text-muted text-xs">Promo Cost (Redeemed Rp)</div><div class="fw-bold text-danger" id="loy-redeemed-rp">Rp 0</div></div></div>
+                                        <div class="col-6"><div class="p-2 border rounded-3 bg-slate-50"><div class="text-muted text-xs">Revenue from Redeemers</div><div class="fw-bold text-success" id="loy-redeemer-rev">Rp 0</div></div></div>
+                                        <div class="col-6"><div class="p-2 border rounded-3 bg-slate-50"><div class="text-muted text-xs">Outstanding Point Liability</div><div class="fw-bold text-primary" id="loy-liab-rp">Rp 0</div></div></div>
+                                    </div>
+                                    <div style="height: 155px;"><canvas id="loyRfmChart"></canvas></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                            <div>
+                                <h2 class="h6 fw-bold mb-0"><i class="fa-solid fa-users-viewfinder text-info me-2"></i>RFM Loyalty Segmentation &amp; Win-Back</h2>
+                                <div class="small text-muted">Click a segment pill to filter members, then send targeted Promo Emails.</div>
+                            </div>
+                            <div class="d-flex flex-wrap gap-1" id="loy-rfm-pills"></div>
+                        </div>
+                        <div class="table-responsive d-none d-md-block">
+                            <table class="table table-hover align-middle mb-0 small">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Member</th>
+                                        <th>Outlet / Tier</th>
+                                        <th>Segment</th>
+                                        <th class="text-end">Last Visit</th>
+                                        <th class="text-end">Visits</th>
+                                        <th class="text-end">Lifetime Spend</th>
+                                        <th class="text-end">Points</th>
+                                        <th class="text-end">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="loy-rfm-tbody"></tbody>
+                            </table>
+                        </div>
+                        <div class="d-md-none p-2 d-flex flex-column gap-2" id="loy-rfm-mobile"></div>
+                    </div>
+                </section>
+
                 {{-- ==================== TAB 7: MEMBER TIER (Management CRUD, Outlet Manager View-Only) ==================== --}}
                 <section id="tab-tiers" class="tab-panel d-none">
                     @if($user->isOutletManager())
